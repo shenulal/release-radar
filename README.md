@@ -4,7 +4,7 @@ A searchable, sortable board of new software versions and newly launched tools.
 Every entry shows what it is for, its category, whether it is open source or paid,
 the suite or vendor behind it, and when it was released.
 
-- **Live site:** https://release-radar.vercel.app
+- **Live site:** https://release-radar-five.vercel.app
 - **Data:** refreshed every hour by GitHub Actions; the page itself looks for new data every two minutes.
 
 ## What it reads
