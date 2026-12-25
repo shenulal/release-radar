@@ -1,0 +1,26 @@
+/* --- Searchable list: a text field with the matching options underneath --- */
+.combo { position: relative; }
+.field .combo__input {
+  padding-right: 2.1rem; text-overflow: ellipsis; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%237a8796' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 0.7rem;
+}
+.field .combo__input[aria-expanded="true"] { cursor: text; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); }
+.field .combo--set .combo__input { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.field .combo--set .combo__input[aria-expanded="true"] { box-shadow: inset 3px 0 0 var(--accent), 0 0 0 3px var(--accent-wash); }
+.combo__list {
+  position: absolute; z-index: 4; top: calc(100% + 4px); left: 0; min-width: 100%; width: max-content; max-width: min(24rem, 86vw);
+  max-height: 19rem; margin: 0; padding: var(--space-1); list-style: none; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--surface-raised); border: 1px solid var(--rule-strong); border-radius: var(--radius-sm);
+  box-shadow: 0 18px 36px -16px light-dark(rgb(20 35 59 / 0.55), rgb(0 0 0 / 0.9));
+}
+.combo__option { padding: 0.45rem 0.65rem 0.45rem 1.6rem; border-radius: 2px; cursor: pointer; position: relative; }
+.combo__option:hover, .combo__option.is-active { background: var(--accent-wash); }
+.combo__option.is-active { box-shadow: inset 2px 0 0 var(--accent); }
+.combo__option[aria-selected="true"] { font-weight: 700; }
+.combo__option[aria-selected="true"]::before {
+  content: ""; position: absolute; left: 0.6rem; top: 50%; width: 0.3rem; height: 0.6rem; translate: 0 -62%; rotate: 45deg;
+  border: solid var(--accent); border-width: 0 2px 2px 0;
+}
+.combo__empty { padding: 0.6rem 0.65rem; color: var(--ink-soft); font-size: var(--text-sm); }
+.combo--end .combo__list { left: auto; right: 0; }

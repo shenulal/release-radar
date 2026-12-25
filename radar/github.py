@@ -61,8 +61,13 @@ def release_rows(repo: dict, source: str, display: str = "", suite: str = "", ca
 
 
 def fetch_repos(names: Iterable[str]) -> "dict[str, dict]":
-    """Look up many repositories in a few GraphQL calls. Missing repositories are skipped."""
+    """Look up many repositories in a few GraphQL calls. Missing repositories are skipped.
+
+    A failed batch is tolerated while another one answers; if every batch fails the last error is raised,
+    so that the source is reported as not reached instead of as reached with nothing found.
+    """
     names, found = list(dict.fromkeys(names)), {}
+    answered, last_error = 0, None
     for start in range(0, len(names), BATCH):
         chunk = names[start:start + BATCH]
         parts = []
@@ -77,10 +82,14 @@ def fetch_repos(names: Iterable[str]) -> "dict[str, dict]":
             data = net.graphql(REPO_FIELDS + "\nquery {\n" + "\n".join(parts) + "\n}")
         except (RuntimeError, OSError, ValueError) as error:  # this batch only; the others still count
             log.warning("GitHub batch skipped: %s", error)
+            last_error = error
             continue
+        answered += 1
         for index, full_name in enumerate(chunk):
             if data.get(f"r{index}"):
                 found[full_name.lower()] = data[f"r{index}"]
+    if last_error is not None and not answered:
+        raise last_error
     return found
 
 
@@ -194,7 +203,7 @@ def enrich(repos: "list[dict]") -> "list[dict]":
     if net.github_token():
         try:
             details = fetch_repos(repo["name"] for repo in repos)
-        except (OSError, RuntimeError) as error:
+        except (OSError, RuntimeError, ValueError) as error:
             log.warning("trending licences skipped: %s", error)
     enriched = []
     for repo in repos:

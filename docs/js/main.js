@@ -1,5 +1,5 @@
 // Page controller: loads the data, wires the controls and re-renders when state or data changes.
-import { $, debounce, formatNumber, keepFocus, plural, timeAgo } from "./dom.js";
+import { $, debounce, el, formatNumber, keepFocus, plural, timeAgo } from "./dom.js";
 import { clearedFilters, clearReleaseFilters, getState, RELEASE_FILTERS, subscribe, TABS, update } from "./state.js";
 import { itemKey, loadData, readLastSeen, saveLastSeen, watch } from "./store.js";
 import { filterItems, initReleases, renderReleases, resetPaging } from "./releases.js";
@@ -7,6 +7,7 @@ import { renderPulse } from "./pulse.js";
 import { renderTrending } from "./trending.js";
 import { renderSuites } from "./suites.js";
 import { renderSources } from "./sources.js";
+import { enhanceSelects, syncCombos } from "./combo.js";
 
 const THEME_KEY = "release-radar:theme";
 const TOAST_MS = 7000;
@@ -28,9 +29,13 @@ function renderStatus() {
   const status = $("status");
   const strong = document.createElement("strong");
   strong.textContent = `Checked ${timeAgo(data.updated)}`;
-  const failed = data.failed.length ? ` ${plural(data.failed.length, "source")} not reached.` : "";
-  status.replaceChildren(strong, `. Sources are read every hour.${failed}`);
-  status.title = data.failed.length ? `Not reached: ${data.failed.join(", ")}` : "";
+  const down = data.sources.filter((source) => source.status !== "ok");
+  const notice = down.length ? el("button", {
+    class: "status-link", type: "button", text: `${plural(down.length, "source")} not available`,
+    title: down.map((source) => source.id).join(", "), dataset: { focus: "status-link" },
+    onclick: () => { update({ tab: "sources" }); $("view-sources").scrollIntoView({ block: "start" }); },
+  }) : null;
+  status.replaceChildren(strong, ". Every source is checked hourly.", ...(notice ? [" ", notice] : []));
 }
 
 function renderTabs(tab) {
@@ -77,6 +82,7 @@ function draw() {
   $("count-sources").textContent = formatNumber(sourceCount);
   $("lede").textContent = `${formatNumber(data.items.length)} new versions and newly launched tools from the last 60 days, gathered from ${sourceCount} release feeds, product suites and GitHub. Each one is labelled with its category and whether it is open source or paid.`;
   renderStatus();
+  syncCombos();
 }
 
 function render() {
@@ -147,6 +153,7 @@ function initControls() {
     $(`tab-${next}`).focus();
   });
   initReleases(render);
+  enhanceSelects(document.querySelectorAll(".toolbar select"));
 }
 
 async function start() {
@@ -168,7 +175,7 @@ async function start() {
   newKeys = new Set(lastSeen ? data.items.filter((item) => item.date > lastSeen).map(itemKey) : []);
   saveLastSeen(data.updated);
   render();
-  setInterval(renderStatus, 60_000);
+  setInterval(() => keepFocus(renderStatus), 60_000);
   watch(() => data, applyFresh, () => { /* offline or mid-deploy: the next check tries again */ });
 }
 

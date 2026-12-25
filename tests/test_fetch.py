@@ -40,10 +40,31 @@ class MergeTest(unittest.TestCase):
     def test_run_reports_a_failure_instead_of_raising(self):
         def broken():
             raise OSError("offline")
-        self.assertEqual(fetch.run(("A", "Feed", "", lambda: [1]))[1:], ([1], ""))
-        _, rows, error = fetch.run(("B", "Feed", "", broken))
+        self.assertEqual(fetch.run(fetch.Job("A", "Feed", "", lambda: [1]))[1:], ([1], None))
+        _, rows, error = fetch.run(fetch.Job("B", "Feed", "", broken))
         self.assertIsNone(rows)
-        self.assertIn("OSError: offline", error)
+        self.assertIsInstance(error, OSError)
+
+    def test_check_gives_one_result_per_source_and_keeps_only_https_rows(self):
+        def broken():
+            raise TimeoutError("slow")
+        jobs = [fetch.Job("A", "Feed", "https://a.example", lambda: [row("One 1.0", "A"), {**row("Two", "A"), "url": "http://x"}]),
+                fetch.Job("B", "Feed", "https://b.example", broken, "News")]
+        results, found = fetch.check(jobs)
+        self.assertEqual([item["name"] for item in found], ["One 1.0"])
+        self.assertEqual(results[0], {"id": "A", "name": "A", "part": "", "kind": "Feed", "site": "https://a.example",
+                                      "ok": True, "found": 2})
+        self.assertEqual((results[1]["id"], results[1]["ok"], results[1]["code"], results[1]["error"]),
+                         ("B: News", False, "timeout", "No answer in time"))
+
+    def test_trending_is_checked_like_any_other_source(self):
+        with mock.patch.object(fetch.github, "collect_trending", return_value={"daily": [1, 2], "updated": "x"}):
+            trending, result = fetch.check_trending({})
+        self.assertEqual((len(trending["daily"]), result["ok"], result["found"]), (2, True, 2))
+        with mock.patch.object(fetch.github, "collect_trending", return_value=None):
+            trending, result = fetch.check_trending({})
+        self.assertEqual((trending, result["ok"], result["code"]), (None, False, "format"))
+        self.assertEqual(fetch.check_trending({"enabled": False}), (None, None))
 
     def test_site_of(self):
         self.assertEqual(fetch.site_of("https://blog.example.com/feed.xml?x=1"), "https://blog.example.com")
@@ -54,18 +75,20 @@ class ConfigTest(unittest.TestCase):
 
     def test_every_source_in_sources_json_becomes_a_job(self):
         jobs = fetch.build_jobs(self.CFG, "2026-01-01T00:00:00Z")
-        labels = [label for label, _, _, _ in jobs]
+        labels = [job.name for job in jobs]
         urls = [feed["url"] for feed in self.CFG["feeds"]]
         self.assertEqual(len(urls), len(set(urls)), "a feed is listed twice")
         self.assertEqual(len(jobs), len(urls) + 10)
+        ids = [job.id for job in jobs] + ["GitHub Trending"]
+        self.assertEqual(len(ids), len(set(ids)), "feeds that share a name need a different 'part' each")
         for label in ("Apache Software Foundation", "endoflife.date", "HashiCorp Releases", "JetBrains",
                       "CNCF Landscape", "GitHub top repos", "Hacker News"):
             self.assertIn(label, labels)
-        self.assertTrue(all(site.startswith("https://") for _, _, site, _ in jobs))
+        self.assertTrue(all(job.site.startswith("https://") for job in jobs))
 
     def test_disabled_sources_are_left_out(self):
         cfg = {**self.CFG, "feeds": [], "apache": {"enabled": False}}
-        self.assertNotIn("Apache Software Foundation", [job[0] for job in fetch.build_jobs(cfg, "")])
+        self.assertNotIn("Apache Software Foundation", [job.name for job in fetch.build_jobs(cfg, "")])
 
     def test_feeds_are_https_and_use_known_categories_and_licences(self):
         from radar import classify
@@ -90,6 +113,36 @@ class WriteTest(unittest.TestCase):
             self.assertEqual(len(text.splitlines()), 4, "one row per line")
             self.assertEqual(json.loads(fetch.VERSION.read_text("utf-8")), {"updated": data["updated"], "count": 2})
             self.assertEqual(sorted(path.name for path in Path(folder).iterdir()), ["data.json", "version.json"])
+
+    def test_a_run_records_the_check_list_and_keeps_rows_of_a_source_that_is_down(self):
+        def broken():
+            raise TimeoutError("slow")
+        fresh = row("Fresh 2.0", "Good Feed", date=fetch.NOW.strftime(fetch.STAMP))
+        kept = row("Kept 1.0", "Down Feed", date=fetch.NOW.strftime(fetch.STAMP))
+        old_format = {"updated": "2026-03-01T00:00:00Z", "items": [kept], "trending": {"daily": ["earlier"]},
+                      "sources": [{"name": "Down Feed", "kind": "Feed", "ok": True, "found": 1}]}
+        jobs = [fetch.Job("Good Feed", "Feed", "https://good.example", lambda: [fresh]),
+                fetch.Job("Down Feed", "Feed", "https://down.example", broken)]
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch.object(fetch, "STORE", Path(folder) / "data.json"), \
+                mock.patch.object(fetch, "VERSION", Path(folder) / "version.json"), \
+                mock.patch.object(fetch, "build_jobs", return_value=jobs), \
+                mock.patch.object(fetch.github, "collect_trending", return_value=None), \
+                mock.patch.dict(fetch.os.environ, {"GITHUB_STEP_SUMMARY": str(Path(folder) / "summary.md")}):
+            fetch.STORE.write_text(json.dumps(old_format), "utf-8")
+            fetch.main()
+            data = json.loads(fetch.STORE.read_text("utf-8"))
+            summary = (Path(folder) / "summary.md").read_text("utf-8")
+        self.assertEqual(sorted(item["name"] for item in data["items"]), ["Fresh 2.0", "Kept 1.0"])
+        self.assertEqual(data["failed"], ["Down Feed", "GitHub Trending"])
+        self.assertEqual(data["checks"], [data["updated"]])
+        self.assertEqual(data["trending"], {"daily": ["earlier"]}, "the earlier list is kept when the page fails")
+        by_id = {source["id"]: source for source in data["sources"]}
+        self.assertEqual((by_id["Good Feed"]["status"], by_id["Good Feed"]["history"]), ("ok", "1"))
+        self.assertEqual((by_id["Down Feed"]["status"], by_id["Down Feed"]["error"], by_id["Down Feed"]["down_since"]),
+                         ("temporary", "No answer in time", data["updated"]))
+        self.assertIn("1 of 3 sources answered", summary)
+        self.assertIn("| Down Feed | Temporarily unavailable |", summary)
 
     def test_a_failed_write_keeps_the_previous_file(self):
         with tempfile.TemporaryDirectory() as folder, \

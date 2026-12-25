@@ -8,10 +8,10 @@ import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Callable, NamedTuple, Optional
 from urllib.parse import urlsplit
 
-from radar import classify, feeds, github, suites
+from radar import classify, feeds, github, health, suites
 from radar.text import NOW, STAMP, cutoff
 
 ROOT = Path(__file__).parent
@@ -24,12 +24,25 @@ log = logging.getLogger("radar")
 PRIORITY = ["GitHub Releases", "Apache Software Foundation", "HashiCorp Releases", "JetBrains", "CNCF Landscape",
             "endoflife.date", "GitHub top repos"]
 _KEY = re.compile(r"(?:[^\w.+#]|_)+")  # keeps letters of every script, and the + and # of C++ and C#
-Job = "tuple[str, str, str, Callable[[], list]]"
+
+
+class Job(NamedTuple):
+    """One source to check. `name` labels its rows; `part` tells apart several feeds of one publisher."""
+    name: str
+    kind: str
+    site: str
+    call: Callable[[], list]
+    part: str = ""
+
+    @property
+    def id(self) -> str:
+        return f"{self.name}: {self.part}" if self.part else self.name
 
 
 def build_jobs(cfg: dict, since: str) -> "list[Job]":
-    """(label, kind, homepage, callable) for every enabled source."""
-    jobs = [(f["name"], "Feed", site_of(f["url"]), lambda f=f: feeds.from_feed(f, since)) for f in cfg["feeds"]]
+    """Every enabled source as a job."""
+    jobs = [Job(f["name"], "Feed", site_of(f["url"]), lambda f=f: feeds.from_feed(f, since), f.get("part", ""))
+            for f in cfg["feeds"]]
     watched = [entry.partition("|")[0] for group in cfg["github_watch"] for entry in group["repos"]]
     top = {**cfg["github_top"], "skip": watched}
     optional = [
@@ -56,7 +69,7 @@ def build_jobs(cfg: dict, since: str) -> "list[Job]":
     for key, label, kind, site, call in optional:
         enabled = cfg[key].get("enabled", True) if isinstance(cfg[key], dict) else bool(cfg[key])
         if enabled:
-            jobs.append((label, kind, site, call))
+            jobs.append(Job(label, kind, site, call))
     return jobs
 
 
@@ -65,12 +78,47 @@ def site_of(url: str) -> str:
     return f"{parts.scheme}://{parts.netloc}"
 
 
-def run(job: Job) -> "tuple[Job, Optional[list], str]":
+def run(job: Job) -> "tuple[Job, Optional[list], Optional[BaseException]]":
     """One broken source must not stop the others; its earlier rows are kept."""
     try:
-        return job, job[3](), ""
+        return job, job.call(), None
     except Exception as error:  # noqa: BLE001 - any failure of one source is reported, not fatal
-        return job, None, f"{type(error).__name__}: {error}"[:160]
+        return job, None, error
+
+
+def check(jobs: "list[Job]") -> "tuple[list[dict], list[dict]]":
+    """Run every job. Returns one result per source for the check list, and the rows that were found."""
+    results, found = [], []
+    with ThreadPoolExecutor(WORKERS) as pool:
+        for job, rows, error in pool.map(run, jobs):
+            result = {"id": job.id, "name": job.name, "part": job.part, "kind": job.kind, "site": job.site,
+                      "ok": rows is not None, "found": len(rows or [])}
+            if rows is None:
+                code, reason = health.describe(error)
+                result.update(code=code, error=reason)
+                log.error("FAIL  %s: %s [%s: %s]", job.id, reason, type(error).__name__, str(error)[:120])
+            else:
+                log.info("ok    %s: %d", job.id, len(rows))
+                found += [row for row in rows if row["url"].startswith("https://")]
+            results.append(result)
+    return results, found
+
+
+def check_trending(cfg: dict) -> "tuple[Optional[dict], Optional[dict]]":
+    """The trending lists and their line in the check list (None, None when switched off)."""
+    if not cfg.get("enabled", True):
+        return None, None
+    result = {"id": "GitHub Trending", "name": "GitHub Trending", "kind": "GitHub",
+              "site": "https://github.com/trending", "ok": True, "found": 0}
+    try:
+        trending = github.collect_trending(cfg)
+        if trending is None:
+            raise ValueError("the trending page listed no repositories")
+    except Exception as error:  # noqa: BLE001 - keep the earlier list rather than lose the run
+        code, reason = health.describe(error)
+        log.error("FAIL  GitHub Trending: %s [%s]", reason, error)
+        return None, {**result, "ok": False, "code": code, "error": reason}
+    return trending, {**result, "found": len(trending["daily"])}
 
 
 def release_key(row: dict) -> str:
@@ -118,43 +166,31 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stdout)
     cfg = json.loads((ROOT / "sources.json").read_text("utf-8"))
     since = cutoff(cfg["keep_days"])
+    now = NOW.strftime(STAMP)
     previous = json.loads(STORE.read_text("utf-8")) if STORE.exists() else {}
     merged = {(row["name"], row["url"]): backfill(row) for row in previous.get("items", [])}
 
-    jobs = build_jobs(cfg, since)
-    report: "dict[str, dict]" = {}
-    with ThreadPoolExecutor(WORKERS) as pool:
-        for (label, kind, site, _), rows, error in pool.map(run, jobs):
-            entry = report.setdefault(label, {"name": label, "kind": kind, "site": site, "ok": True, "found": 0})
-            if rows is None:
-                entry["ok"] = False
-                log.error("FAIL  %s: %s", label, error)
-                continue
-            entry["found"] += len(rows)
-            log.info("ok    %s: %d", label, len(rows))
-            merged.update({(row["name"], row["url"]): row for row in rows if row["url"].startswith("https://")})
-
-    if not any(entry["ok"] for entry in report.values()):
+    results, found = check(build_jobs(cfg, since))
+    if not any(result["ok"] for result in results):
         sys.exit("Every source failed; keeping the previous data.")
+    merged.update({(row["name"], row["url"]): row for row in found})
     words = "|".join(rf"(?<![a-z]){re.escape(word)}(?![a-z])" for word in cfg["block_words"])
     blocked = re.compile(words or r"(?!)", re.I)
     kept = [row for row in merged.values()
             if row["date"] >= since and not blocked.search(row["name"] + " " + row["use"])]
     items = sorted(dedupe(kept), key=lambda row: (row["date"], row["name"]), reverse=True)
 
-    trending = None
-    if cfg["github_trending"].get("enabled", True):
-        try:
-            trending = github.collect_trending(cfg["github_trending"])
-        except Exception as error:  # noqa: BLE001 - keep yesterday's list rather than lose the run
-            log.error("FAIL  GitHub trending: %s", error)
-        report["GitHub Trending"] = {"name": "GitHub Trending", "kind": "GitHub", "site": "https://github.com/trending",
-                                     "ok": trending is not None, "found": len((trending or {}).get("daily", []))}
-    failed = sorted(name for name, entry in report.items() if not entry["ok"])
-    write({"updated": NOW.strftime(STAMP), "failed": failed, "categories": classify.CATEGORIES,
-           "sources": sorted(report.values(), key=lambda entry: (entry["kind"], entry["name"].lower())),
+    trending, trending_result = check_trending(cfg["github_trending"])
+    checks, sources = health.record(previous, results + ([trending_result] if trending_result else []), now,
+                                    cfg.get("health"))
+    failed = sorted(source["id"] for source in sources if not source["ok"])
+    write({"updated": now, "failed": failed, "checks": checks, "categories": classify.CATEGORIES,
+           "sources": sorted(sources, key=lambda source: (source["kind"], source["id"].lower())),
            "trending": trending or previous.get("trending"), "items": items})
-    log.info("%d rows saved, %d of %d sources failed", len(items), len(failed), len(report))
+    if os.getenv("GITHUB_STEP_SUMMARY"):  # shown on the run's page in GitHub Actions
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as page:
+            page.write(health.summary(sources, now))
+    log.info("%d rows saved, %d of %d sources failed", len(items), len(failed), len(sources))
 
 
 if __name__ == "__main__":

@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="styles/layout.css">
 <link rel="stylesheet" href="styles/releases.css">
 <link rel="stylesheet" href="styles/views.css">
+<link rel="stylesheet" href="styles/combo.css">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to the releases</a>
@@ -73,8 +74,7 @@
           <span class="field__label">Search</span>
           <input id="q" type="search" placeholder="Name, purpose, source or suite" autocomplete="off" spellcheck="false">
         </label>
-        <label class="field">
-          <span class="field__label">Sort by</span>
+        <div class="field"><label class="field__label" for="sort" id="sort-label">Sort by</label>
           <select id="sort">
             <option value="date-desc">Newest first</option>
             <option value="date-asc">Oldest first</option>
@@ -89,17 +89,17 @@
             <option value="source-asc">Source, A to Z</option>
             <option value="source-desc">Source, Z to A</option>
           </select>
-        </label>
+        </div>
       </div>
       <fieldset class="chips" id="license-chips">
         <legend class="field__label">Licence</legend>
       </fieldset>
       <div class="toolbar__row toolbar__row--selects">
-        <label class="field"><span class="field__label">Category</span><select id="cat"><option value="">All categories</option></select></label>
-        <label class="field"><span class="field__label">Suite or vendor</span><select id="suite"><option value="">All suites</option></select></label>
-        <label class="field"><span class="field__label">Type</span><select id="type"><option value="">All types</option></select></label>
-        <label class="field"><span class="field__label">Source</span><select id="src"><option value="">All sources</option></select></label>
-        <label class="field"><span class="field__label">Released</span>
+        <div class="field"><label class="field__label" for="cat" id="cat-label">Category</label><select id="cat"><option value="">All categories</option></select></div>
+        <div class="field"><label class="field__label" for="suite" id="suite-label">Suite or vendor</label><select id="suite"><option value="">All suites</option></select></div>
+        <div class="field"><label class="field__label" for="type" id="type-label">Type</label><select id="type"><option value="">All types</option></select></div>
+        <div class="field"><label class="field__label" for="src" id="src-label">Source</label><select id="src"><option value="">All sources</option></select></div>
+        <div class="field"><label class="field__label" for="days" id="days-label">Released</label>
           <select id="days">
             <option value="">Any time</option>
             <option value="1">Last 24 hours</option>
@@ -107,7 +107,7 @@
             <option value="7">Last 7 days</option>
             <option value="30">Last 30 days</option>
           </select>
-        </label>
+        </div>
         <button class="ghost-button ghost-button--ink" id="clear" type="reset">Clear filters</button>
       </div>
     </form>
@@ -147,15 +147,15 @@
           <label><input type="radio" name="period" value="monthly"><span>This month</span></label>
         </fieldset>
         <label class="field field--search"><span class="field__label">Search</span><input id="tq" type="search" placeholder="Repository or description" autocomplete="off" spellcheck="false"></label>
-        <label class="field"><span class="field__label">Language</span><select id="lang"><option value="">All languages</option></select></label>
-        <label class="field"><span class="field__label">Sort by</span>
+        <div class="field"><label class="field__label" for="lang" id="lang-label">Language</label><select id="lang"><option value="">All languages</option></select></div>
+        <div class="field"><label class="field__label" for="tsort" id="tsort-label">Sort by</label>
           <select id="tsort">
             <option value="gained">Stars gained</option>
             <option value="stars">Total stars</option>
             <option value="forks">Forks</option>
             <option value="name">Name, A to Z</option>
           </select>
-        </label>
+        </div>
       </div>
     </form>
     <p class="result-line" id="trending-line" role="status" aria-live="polite"></p>
@@ -175,9 +175,14 @@
       <h2 class="view__title">Where the releases come from</h2>
       <p class="view__lede" id="sources-lede"></p>
     </div>
+    <section class="issues" id="source-issues" aria-labelledby="issues-title" hidden>
+      <h3 class="issues__title" id="issues-title">Not available right now</h3>
+      <ul class="issues__list" id="issue-list"></ul>
+    </section>
+    <p class="checks-key" id="checks-key" aria-hidden="true"><span class="check" data-state="ok"></span> Reached <span class="check" data-state="fail"></span> Not reached <span class="check" data-state="none"></span> Not checked. Oldest on the left, latest on the right.</p>
     <div class="table-wrap">
       <table class="board board--sources">
-        <thead><tr><th scope="col">Source</th><th scope="col">Kind</th><th scope="col" class="num">Found last check</th><th scope="col" class="num">On the board</th><th scope="col">Last check</th></tr></thead>
+        <thead><tr><th scope="col">Source</th><th scope="col" class="num">Found last check</th><th scope="col" class="num">On the board</th><th scope="col">Availability</th><th scope="col" id="checks-heading">Hourly checks</th></tr></thead>
         <tbody id="source-rows"></tbody>
       </table>
     </div>
@@ -187,10 +192,10 @@
 <footer class="credits">
   <div class="credits__inner">
     <div class="credits__maker">
-      <p class="credits__name">Built by <a href="https://www.hellopixels.com" target="_blank" rel="noopener">Shenulal Bhaskaran</a></p>
+      <p class="credits__name">Built by <a href="https://www.shenulal.com" target="_blank" rel="noopener">Shenulal Bhaskaran</a></p>
       <p>CTIO and Solutions Architect, <a href="https://www.hellopixels.com" target="_blank" rel="noopener">HelloPixels</a></p>
       <p>Dubai, United Arab Emirates. Web, mobile and enterprise software for the GCC.</p>
-      <p><a href="https://www.hellopixels.com" target="_blank" rel="noopener">www.hellopixels.com</a></p>
+      <p class="credits__links"><a href="https://www.shenulal.com" target="_blank" rel="noopener">www.shenulal.com</a><a href="https://www.hellopixels.com" target="_blank" rel="noopener">www.hellopixels.com</a></p>
     </div>
     <div class="credits__notes">
       <p id="credits-refresh">Sources are checked every hour. This page looks for new data every two minutes while it is open.</p>

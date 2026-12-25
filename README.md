@@ -37,6 +37,22 @@ The site does not need a new deployment to show new data: `vercel.json` forwards
 `/live/data.json` and `/live/version.json` to the copies on the `main` branch.
 Deployments happen only when the page or the collector changes.
 
+### The hourly check list
+
+Every run records, for each source, whether it answered. `docs/data.json` keeps the last 48 hourly checks
+per source, and the Sources tab shows them as a strip of ticks next to a status:
+
+- **Available**: the latest check reached it.
+- **Temporarily unavailable**: the latest check failed. The reason (timeout, server error, access refused …)
+  and the time it was last reached are shown. Its earlier releases stay on the board.
+- **Unavailable, likely permanent**: it has failed for 72 hours and at least 24 checks in a row, or 12 checks
+  in a row with an answer that says the address is gone (HTTP 404 or 410, or the domain no longer resolves).
+  It is still tried every hour,
+  so it returns to Available by itself if it comes back; otherwise replace or remove its line in `sources.json`.
+
+Sources that are down are listed first on the Sources tab and counted in the page header. Each run also
+writes the same list to its summary page in GitHub Actions.
+
 ### Category and licence
 
 `radar/classify.py` labels each row. Declared facts win over guesses:
@@ -58,6 +74,7 @@ Edit `sources.json`. No code changes are needed.
   - `match` / `exclude`: regular expressions on the headline. `skip_prereleases` drops alphas, betas and release candidates.
   - `suite`, `category`, `license`: fixed labels for everything from that feed. `category_hint` and `license_hint` are used only when nothing better is found.
   - `prefix` puts the product name in front of bare version titles. `limit` caps rows per run (default 40).
+  - `part`: a short label that tells apart several feeds of one publisher (required when two feeds share a `name`).
 - `github_watch`: groups of `"owner/repo|Display Name"` with an optional `suite` and `category`.
 - `apache`, `cncf`, `endoflife`, `hashicorp`, `jetbrains`: set `"enabled": false` to switch a suite off. `hashicorp.products` and `jetbrains.products` list the products to follow.
 - `github_top.repos`: how many of the most-starred repositories to check.
@@ -65,6 +82,7 @@ Edit `sources.json`. No code changes are needed.
 - `hacker_news.min_points`, `github_new.min_stars`: raise these for fewer, more popular entries.
 - `block_words`: rows containing any of these words are dropped.
 - `keep_days`: how long rows stay on the board.
+- `health.permanent_after_hours`, `health.permanent_after_checks`, `health.gone_after_checks`: when an outage is labelled likely permanent.
 
 The schedule is the `cron` line in `.github/workflows/update.yml`.
 
@@ -86,7 +104,8 @@ Run the tests:
     fetch.py              runs every source, merges, de-duplicates, writes the data files
     sources.json          what to read
     radar/                collectors: feeds, github, suites (Apache, CNCF, endoflife, HashiCorp, JetBrains),
-                          classify (category and licence), net (HTTP), text (dates and clean-up)
+                          classify (category and licence), health (the hourly check list),
+                          net (HTTP), text (dates and clean-up)
     docs/                 the site: index.html, js/ (ES modules, no build step), styles/, data.json
     tests/                unit tests (standard library unittest)
     vercel.json           static hosting, security headers, the /live data forward
@@ -99,6 +118,6 @@ Run the tests:
 
 ## Credits
 
-Built by Shenulal Bhaskaran, CTIO and Solutions Architect at [HelloPixels](https://www.hellopixels.com), Dubai, United Arab Emirates.
+Built by [Shenulal Bhaskaran](https://www.shenulal.com), CTIO and Solutions Architect at [HelloPixels](https://www.hellopixels.com), Dubai, United Arab Emirates.
 
 Release data belongs to its publishers. Names and trademarks are the property of their owners.

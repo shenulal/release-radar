@@ -45,17 +45,35 @@ function trendingLists(trending, fallbackDate) {
   return { updated, daily: list("daily"), weekly: list("weekly"), monthly: list("monthly") };
 }
 
+const STATUSES = ["ok", "temporary", "permanent"];
+export const MAX_CHECKS = 48; // the collector keeps two days of hourly checks
+const isDate = (value) => !Number.isNaN(Date.parse(text(value)));
+
+// One line of the hourly check list. Older data files have no history: those sources show as checked once.
+function source(entry) {
+  if (!entry || !text(entry.name)) return null;
+  const ok = entry.ok !== false;
+  const history = /^[01-]+$/.test(text(entry.history)) ? entry.history.slice(-MAX_CHECKS) : (ok ? "1" : "0");
+  return {
+    id: text(entry.id) || entry.name, name: entry.name, part: text(entry.part), kind: text(entry.kind),
+    site: text(entry.site), ok, found: count(entry.found), history,
+    status: STATUSES.includes(entry.status) ? entry.status : (ok ? "ok" : "temporary"),
+    lastOk: isDate(entry.last_ok) ? entry.last_ok : "", downSince: isDate(entry.down_since) ? entry.down_since : "",
+    error: text(entry.error),
+  };
+}
+
 function validate(data) {
-  if (!data || !Array.isArray(data.items) || Number.isNaN(Date.parse(text(data.updated)))) {
+  if (!data || !Array.isArray(data.items) || !isDate(data.updated)) {
     throw new Error("data.json is not in the expected format");
   }
-  const sources = (Array.isArray(data.sources) ? data.sources : [])
-    .filter((source) => source && text(source.name))
-    .map((source) => ({ name: source.name, kind: text(source.kind), site: text(source.site), ok: source.ok !== false, found: count(source.found) }));
+  // Ticks are matched to these times by position, so one unreadable time discards the list.
+  const listed = Array.isArray(data.checks) && data.checks.every(isDate) ? data.checks.slice(-MAX_CHECKS) : [];
   return {
     updated: data.updated,
     failed: Array.isArray(data.failed) ? data.failed.filter(text) : [],
-    sources,
+    checks: listed.length ? listed : [data.updated],
+    sources: (Array.isArray(data.sources) ? data.sources : []).map(source).filter(Boolean),
     trending: trendingLists(data.trending, data.updated),
     items: data.items.map(release).filter(Boolean),
   };

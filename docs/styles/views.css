@@ -42,11 +42,52 @@
 /* --- Sources --- */
 .board--sources th, .board--sources td { padding-block: 0.6rem; }
 .board--sources .group th { background: var(--paper); border-bottom: 1px solid var(--rule-strong); font-family: var(--font-display); font-size: var(--text-md); font-stretch: 112%; }
-.state { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--text-sm); }
-.state::before { content: ""; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--lic-open); }
-.state--failed { color: var(--lic-paid); font-weight: 700; }
-.state--failed::before { background: var(--lic-paid); border-radius: 1px; }
+.board--sources .col-source-name a { color: var(--ink); font-weight: 700; text-decoration: none; }
+.board--sources .col-source-name a:hover { color: var(--accent); text-decoration: underline; }
+/* The table has a fixed layout, so the header cells set the column widths. */
+.board--sources thead th:nth-child(2), .board--sources thead th:nth-child(3) { width: 8.5rem; }
+.board--sources thead th:nth-child(4) { width: 32%; }
+.board--sources thead th:nth-child(5) { width: 17rem; }
+.board--sources .col-status .state { align-items: baseline; }
+.board--sources tr.source--down { background: var(--waiting-wash); }
+.board--sources tr.source--down:has([data-status="permanent"]) { background: var(--down-wash); }
 
+.state { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--text-sm); }
+.state::before { content: ""; flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--up); }
+.state[data-status="temporary"] { color: var(--waiting); font-weight: 700; }
+.state[data-status="temporary"]::before { background: var(--waiting); border-radius: 1px; rotate: 45deg; }
+.state[data-status="permanent"] { color: var(--down); font-weight: 700; }
+.state[data-status="permanent"]::before { background: var(--down); border-radius: 1px; }
+
+/* One tick per hourly check, oldest on the left. Height as well as colour tells the three states apart. */
+.checks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(2px, 5px); gap: 1px; align-items: end; height: 1.35rem; width: max-content; max-width: 100%; }
+.check { display: inline-block; width: 100%; min-width: 2px; height: 55%; background: var(--up); border-radius: 1px; opacity: 0.8; }
+.check[data-state="fail"] { height: 100%; background: var(--down); opacity: 1; }
+.check[data-state="none"] { height: 2px; background: var(--rule-strong); opacity: 1; }
+.checks-key { display: flex; flex-wrap: wrap; align-items: end; gap: 0.35rem; margin: 0 0 var(--space-3); color: var(--ink-soft); font-size: var(--text-xs); }
+.checks-key .check { width: 5px; height: 0.75rem; margin-left: var(--space-3); }
+.checks-key .check:first-child { margin-left: 0; }
+.checks-key .check[data-state="ok"] { height: 0.42rem; }
+.checks-key .check[data-state="none"] { height: 2px; }
+
+/* Sources that did not answer, lifted above the table so they are seen first. */
+.issues { margin-bottom: var(--space-5); padding: var(--space-4) var(--space-5); background: var(--surface); border: 1px solid var(--rule); border-left: 4px solid var(--down); border-radius: var(--radius-md); box-shadow: var(--shadow-lift); }
+.issues__title { margin: 0 0 var(--space-3); font-family: var(--font-display); font-size: var(--text-lg); font-stretch: 112%; letter-spacing: -0.01em; }
+.issues__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--space-4) var(--space-6); margin: 0; padding: 0; list-style: none; }
+.issue { padding-top: var(--space-3); border-top: 1px solid var(--rule); }
+.issue__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-3); }
+.issue__name { color: var(--ink); font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
+a.issue__name:hover { color: var(--accent); text-decoration: underline; }
+.issue__detail { margin-top: var(--space-1); font-size: var(--text-sm); }
+.issue__note { margin-top: var(--space-1); color: var(--ink-soft); font-size: var(--text-xs); max-width: 60ch; }
+
+@media (max-width: 1150px) {
+  /* Narrower ticks and number columns keep the source name readable on small laptops and tablets. */
+  .board--sources thead th:nth-child(2), .board--sources thead th:nth-child(3) { width: 6rem; }
+  .board--sources thead th:nth-child(4) { width: 34%; }
+  .board--sources thead th:nth-child(5) { width: 11.5rem; }
+  .checks { grid-auto-columns: minmax(2px, 3px); }
+}
 @media (max-width: 1000px) {
   .suite, .suite:nth-child(-n+2) { grid-column: span 3; }
 }

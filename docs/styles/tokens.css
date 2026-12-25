@@ -27,6 +27,13 @@
   --lic-source: light-dark(#6b45a8, #b79cf0);
   --lic-unknown: light-dark(#66738a, #8c9ab0);
 
+  /* Source availability: reached, temporarily down, down for good. Each also differs in shape and wording. */
+  --up: light-dark(#17694e, #5fd0a4);
+  --waiting: light-dark(#9a5600, #f2b155);
+  --down: light-dark(#a3271f, #ff8f80);
+  --down-wash: light-dark(#fbeceb, #3b1a1c);
+  --waiting-wash: light-dark(#fbf1e0, #35280f);
+
   --font-display: "Archivo", "Arial Narrow", system-ui, sans-serif;
   --font-body: "B612", "Segoe UI", system-ui, sans-serif;
 

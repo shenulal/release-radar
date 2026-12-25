@@ -56,9 +56,24 @@ class FetchReposTest(unittest.TestCase):
         self.assertIn('repository(owner: "Acme", name: "zxqv")', query)
         self.assertNotIn("bad", query)
 
-    def test_a_failed_batch_is_skipped(self):
+    def test_a_failed_batch_is_skipped_while_another_answers(self):
+        names = [f"acme/zxqv{index}" for index in range(github.BATCH + 1)]
+        for replies in ([OSError("blip"), {"r0": REPO}], [{"r0": REPO}, OSError("blip")]):
+            with mock.patch.object(github.net, "graphql", side_effect=replies):
+                self.assertEqual(len(github.fetch_repos(names)), 1)
+
+    def test_an_outage_of_every_batch_is_raised_so_the_source_shows_as_down(self):
         with mock.patch.object(github.net, "graphql", side_effect=RuntimeError("no token")):
-            self.assertEqual(github.fetch_repos(["acme/zxqv"]), {})
+            with self.assertRaises(RuntimeError):
+                github.fetch_repos(["acme/zxqv"])
+        with mock.patch.object(github.net, "graphql", side_effect=OSError("down")):
+            with self.assertRaises(OSError):
+                github.from_watch([{"repos": ["acme/zxqv|Zxqv"]}], "")
+
+    def test_nothing_to_look_up_is_not_an_outage(self):
+        with mock.patch.object(github.net, "graphql", side_effect=OSError("down")) as graphql:
+            self.assertEqual(github.fetch_repos(['bad"name/x']), {})
+        graphql.assert_not_called()
 
     def test_watch_list_rows_use_the_group_settings(self):
         groups = [{"suite": "Acme", "category": "Mobile", "repos": ["acme/zxqv|Zxqv DB", "acme/gone"]}]
