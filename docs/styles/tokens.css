@@ -1,0 +1,62 @@
+/* Aeronautical-chart palette: chart paper, navy ink, magenta for what is selected or live. */
+:root {
+  color-scheme: light dark;
+
+  --paper: light-dark(#eef2ef, #0d1626);
+  --surface: light-dark(#fafcfa, #132036);
+  --surface-raised: light-dark(#ffffff, #1a2a45);
+  --ink: light-dark(#14233b, #e6ecf2);
+  --ink-soft: light-dark(#4a5a72, #9aa9bd);
+  --rule: light-dark(#c9d3d0, #26364f);
+  --rule-strong: light-dark(#93a3a8, #3d516f);
+  --accent: light-dark(#a61e6b, #f06cb4);
+  --accent-wash: light-dark(#f6e3ee, #3a1c3a);
+  --chart-blue: light-dark(#2a5ca6, #7fb0f5);
+
+  --band: light-dark(#14233b, #0a111e);
+  --band-ink: #e9eef0;
+  --band-soft: #a9b8cc;
+  --band-grid: rgb(233 238 240 / 0.06);
+  --band-accent: #f06cb4;
+
+  /* Licence colours carry meaning: every badge also has a text label. */
+  --lic-open: light-dark(#17694e, #5fd0a4);
+  --lic-paid: light-dark(#9a5600, #f2b155);
+  --lic-freemium: light-dark(#2a5ca6, #7fb0f5);
+  --lic-free: light-dark(#0e6f80, #63cbdd);
+  --lic-source: light-dark(#6b45a8, #b79cf0);
+  --lic-unknown: light-dark(#66738a, #8c9ab0);
+
+  --font-display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "B612", "Segoe UI", system-ui, sans-serif;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-md: 1.0625rem;
+  --text-lg: 1.375rem;
+  --text-xl: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+  --text-brand: clamp(2.25rem, 1.2rem + 5.2vw, 5rem);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.25rem;
+  --space-7: 3.5rem;
+  --page: 84rem;
+  --gutter: clamp(1rem, 0.4rem + 2.6vw, 2.5rem);
+
+  --radius-sm: 3px;
+  --radius-md: 8px;
+  --radius-pill: 999px;
+  --shadow-lift: 0 1px 0 var(--rule), 0 10px 24px -18px light-dark(rgb(20 35 59 / 0.55), rgb(0 0 0 / 0.9));
+
+  --duration-fast: 140ms;
+  --duration-normal: 280ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }

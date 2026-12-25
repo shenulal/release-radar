@@ -1,0 +1,104 @@
+# Release Radar
+
+A searchable, sortable board of new software versions and newly launched tools.
+Every entry shows what it is for, its category, whether it is open source or paid,
+the suite or vendor behind it, and when it was released.
+
+- **Live site:** https://release-radar.vercel.app
+- **Data:** refreshed every hour by GitHub Actions; the page itself looks for new data every two minutes.
+
+## What it reads
+
+| Source | What it adds |
+| --- | --- |
+| 123 release feeds (RSS, Atom, JSON) | Vendor blogs and changelogs: languages, databases, browsers, cloud services, AI labs, Linux distributions, developer tools |
+| Apache Software Foundation | Every release recorded at projects.apache.org, with each project's own description |
+| CNCF Landscape | Releases of every graduated, incubating and sandbox project |
+| endoflife.date | New release cycles and patch versions of about 490 products, grouped by vendor |
+| HashiCorp release API | Terraform, Vault, Consul, Nomad, Packer and the rest of the suite |
+| JetBrains release API | The latest stable build of each IDE |
+| GitHub watch list | 133 hand-picked repositories, grouped into suites (Microsoft, Google, Meta, Vercel, Grafana Labs, Elastic, Docker, Eclipse) |
+| GitHub top repositories | New stable releases from the 1,000 most-starred repositories |
+| GitHub Trending | Today's trending repositories overall and for 14 languages, plus the weekly and monthly lists |
+| Hacker News, Hugging Face, new GitHub projects | Newly launched tools and models |
+
+## How it works
+
+```
+GitHub Actions (hourly)                     Vercel (static site)
+  python fetch.py                             docs/index.html + js/ + styles/
+    reads every source in sources.json        loads live/data.json
+    labels category and licence               polls live/version.json every 2 minutes
+    writes docs/data.json, docs/version.json  shows a notice when new releases arrive
+    commits them to main  ───────────────►   /live/* is forwarded to the files on main
+```
+
+The site does not need a new deployment to show new data: `vercel.json` forwards
+`/live/data.json` and `/live/version.json` to the copies on the `main` branch.
+Deployments happen only when the page or the collector changes.
+
+### Category and licence
+
+`radar/classify.py` labels each row. Declared facts win over guesses:
+
+1. A licence declared by GitHub (SPDX), the foundation (Apache, CNCF) or the vendor's API.
+2. The curated catalog in `radar/catalog.json` (for example Windows is paid, VS Code is free).
+3. Wording in the title and description ("open source", "free tier", "per seat").
+4. Otherwise the licence is shown as **Unknown** rather than guessed.
+
+Licence models: Open source, Paid, Freemium, Free, Source-available, Unknown.
+Categories come from 20 keyword groups; the group with the most evidence wins.
+
+## Change what it tracks
+
+Edit `sources.json`. No code changes are needed.
+
+- `feeds`: any RSS, Atom or JSON feed.
+  - `only_releases: true` keeps only headlines that announce a release; `"or_version"` also keeps headlines with a version number.
+  - `match` / `exclude`: regular expressions on the headline. `skip_prereleases` drops alphas, betas and release candidates.
+  - `suite`, `category`, `license`: fixed labels for everything from that feed. `category_hint` and `license_hint` are used only when nothing better is found.
+  - `prefix` puts the product name in front of bare version titles. `limit` caps rows per run (default 40).
+- `github_watch`: groups of `"owner/repo|Display Name"` with an optional `suite` and `category`.
+- `apache`, `cncf`, `endoflife`, `hashicorp`, `jetbrains`: set `"enabled": false` to switch a suite off. `hashicorp.products` and `jetbrains.products` list the products to follow.
+- `github_top.repos`: how many of the most-starred repositories to check.
+- `github_trending.languages`: languages whose trending pages are added to the daily list.
+- `hacker_news.min_points`, `github_new.min_stars`: raise these for fewer, more popular entries.
+- `block_words`: rows containing any of these words are dropped.
+- `keep_days`: how long rows stay on the board.
+
+The schedule is the `cron` line in `.github/workflows/update.yml`.
+
+## Run it locally
+
+    GITHUB_TOKEN=$(gh auth token) python3 fetch.py
+    python3 -m http.server -d docs 8000
+
+Then open http://localhost:8000. Python 3.9 or newer; nothing to install.
+Without `GITHUB_TOKEN` the feeds and vendor APIs still work; the GitHub and CNCF sources are skipped
+and reported on the Sources tab.
+
+Run the tests:
+
+    python3 -m unittest discover -s tests -t .
+
+## Layout
+
+    fetch.py              runs every source, merges, de-duplicates, writes the data files
+    sources.json          what to read
+    radar/                collectors: feeds, github, suites (Apache, CNCF, endoflife, HashiCorp, JetBrains),
+                          classify (category and licence), net (HTTP), text (dates and clean-up)
+    docs/                 the site: index.html, js/ (ES modules, no build step), styles/, data.json
+    tests/                unit tests (standard library unittest)
+    vercel.json           static hosting, security headers, the /live data forward
+
+## Sources not included
+
+- Releasebot: its feeds are a paid feature. With a subscription, add the feed URL under `feeds`.
+- NewReleases.io: its API needs a key and follows only projects you pick; `github_watch` does the same job.
+- OSS Insight: its public trending API has been withdrawn; GitHub Trending is read directly instead.
+
+## Credits
+
+Built by Shenulal Bhaskaran, CTIO and Solutions Architect at [HelloPixels](https://www.hellopixels.com), Dubai, United Arab Emirates.
+
+Release data belongs to its publishers. Names and trademarks are the property of their owners.

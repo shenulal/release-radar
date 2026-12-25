@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Release Radar: new software versions and tools, checked every hour</title>
+<meta name="description" content="A searchable, sortable board of new software releases and newly launched tools from over 120 release feeds, the Apache, CNCF, HashiCorp and JetBrains product suites, and GitHub trending. Each entry shows its category and whether it is open source or paid.">
+<meta name="author" content="Shenulal Bhaskaran, HelloPixels">
+<meta name="theme-color" content="#14233b">
+<meta property="og:title" content="Release Radar">
+<meta property="og:description" content="New software versions and tools from over 120 sources, with category and licence, checked every hour.">
+<meta property="og:type" content="website">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=B612:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/base.css">
+<link rel="stylesheet" href="styles/layout.css">
+<link rel="stylesheet" href="styles/releases.css">
+<link rel="stylesheet" href="styles/views.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the releases</a>
+
+<header class="band">
+  <div class="band__inner">
+    <div class="band__top">
+      <div class="brand">
+        <svg class="brand__scope" viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="32" r="30" class="scope__ring"/>
+          <circle cx="32" cy="32" r="19" class="scope__ring"/>
+          <circle cx="32" cy="32" r="8" class="scope__ring"/>
+          <path d="M32 2v60M2 32h60" class="scope__ring"/>
+          <g class="scope__sweep"><path d="M32 32 32 2A30 30 0 0 1 58 17Z"/></g>
+          <circle cx="45" cy="20" r="2.6" class="scope__blip"/>
+          <circle cx="20" cy="41" r="2" class="scope__blip scope__blip--late"/>
+        </svg>
+        <h1 class="brand__name">Release Radar</h1>
+      </div>
+      <div class="band__tools">
+        <p class="band__status" id="status">Loading releases…</p>
+        <button class="ghost-button" id="theme" type="button" aria-pressed="false">Dark</button>
+      </div>
+    </div>
+    <p class="band__lede" id="lede">New versions and newly launched tools, gathered from release feeds, product suites and GitHub.</p>
+
+    <section class="pulse" aria-labelledby="pulse-title">
+      <div class="pulse__head">
+        <h2 class="pulse__title" id="pulse-title">Releases per day</h2>
+        <p class="pulse__hint" id="pulse-hint">Select a day to see only its releases.</p>
+      </div>
+      <div class="pulse__bars" id="pulse"></div>
+      <div class="pulse__axis"><span id="pulse-start"></span><span id="pulse-mid"></span><span id="pulse-end">Today</span></div>
+    </section>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Views">
+  <div class="tabs__inner" role="tablist">
+    <button class="tab" role="tab" id="tab-releases" data-tab="releases" aria-controls="view-releases" aria-selected="true" type="button">Releases <span class="tab__count" id="count-releases"></span></button>
+    <button class="tab" role="tab" id="tab-trending" data-tab="trending" aria-controls="view-trending" aria-selected="false" tabindex="-1" type="button">Trending on GitHub <span class="tab__count" id="count-trending"></span></button>
+    <button class="tab" role="tab" id="tab-suites" data-tab="suites" aria-controls="view-suites" aria-selected="false" tabindex="-1" type="button">Product suites <span class="tab__count" id="count-suites"></span></button>
+    <button class="tab" role="tab" id="tab-sources" data-tab="sources" aria-controls="view-sources" aria-selected="false" tabindex="-1" type="button">Sources <span class="tab__count" id="count-sources"></span></button>
+  </div>
+</nav>
+
+<main id="main">
+  <section class="view" id="view-releases" role="tabpanel" aria-labelledby="tab-releases" tabindex="0">
+    <form class="toolbar" id="filters" role="search" aria-label="Filter releases">
+      <div class="toolbar__row">
+        <label class="field field--search">
+          <span class="field__label">Search</span>
+          <input id="q" type="search" placeholder="Name, purpose, source or suite" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="field">
+          <span class="field__label">Sort by</span>
+          <select id="sort">
+            <option value="date-desc">Newest first</option>
+            <option value="date-asc">Oldest first</option>
+            <option value="name-asc">Name, A to Z</option>
+            <option value="name-desc">Name, Z to A</option>
+            <option value="category-asc">Category, A to Z</option>
+            <option value="category-desc">Category, Z to A</option>
+            <option value="license-asc">Licence, A to Z</option>
+            <option value="license-desc">Licence, Z to A</option>
+            <option value="suite-asc">Suite, A to Z</option>
+            <option value="suite-desc">Suite, Z to A</option>
+            <option value="source-asc">Source, A to Z</option>
+            <option value="source-desc">Source, Z to A</option>
+          </select>
+        </label>
+      </div>
+      <fieldset class="chips" id="license-chips">
+        <legend class="field__label">Licence</legend>
+      </fieldset>
+      <div class="toolbar__row toolbar__row--selects">
+        <label class="field"><span class="field__label">Category</span><select id="cat"><option value="">All categories</option></select></label>
+        <label class="field"><span class="field__label">Suite or vendor</span><select id="suite"><option value="">All suites</option></select></label>
+        <label class="field"><span class="field__label">Type</span><select id="type"><option value="">All types</option></select></label>
+        <label class="field"><span class="field__label">Source</span><select id="src"><option value="">All sources</option></select></label>
+        <label class="field"><span class="field__label">Released</span>
+          <select id="days">
+            <option value="">Any time</option>
+            <option value="1">Last 24 hours</option>
+            <option value="3">Last 3 days</option>
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+          </select>
+        </label>
+        <button class="ghost-button ghost-button--ink" id="clear" type="reset">Clear filters</button>
+      </div>
+    </form>
+
+    <p class="result-line" id="result-line" role="status" aria-live="polite"></p>
+
+    <div class="table-wrap">
+      <table class="board" id="board">
+        <thead>
+          <tr>
+            <th scope="col" class="col-name"><button class="sort-button" data-sort="name" type="button">Name and purpose</button></th>
+            <th scope="col" class="col-category"><button class="sort-button" data-sort="category" type="button">Category</button></th>
+            <th scope="col" class="col-license"><button class="sort-button" data-sort="license" type="button">Licence</button></th>
+            <th scope="col" class="col-suite"><button class="sort-button" data-sort="suite" type="button">Suite</button></th>
+            <th scope="col" class="col-date"><button class="sort-button" data-sort="date" type="button">Released</button></th>
+            <th scope="col" class="col-source"><button class="sort-button" data-sort="source" type="button">Found on</button></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <button class="more-button" id="more" type="button" hidden>Show 100 more</button>
+    <p class="footnote">For newly found tools, the date is the day they were posted or first published on the source. Licence labels come from the project's declared licence where one exists; otherwise they are inferred from the description and marked Unknown when there is no evidence.</p>
+  </section>
+
+  <section class="view" id="view-trending" role="tabpanel" aria-labelledby="tab-trending" tabindex="0" hidden>
+    <div class="view__head">
+      <h2 class="view__title">Top repositories on GitHub</h2>
+      <p class="view__lede" id="trending-lede"></p>
+    </div>
+    <form class="toolbar toolbar--compact" id="trending-filters" aria-label="Filter trending repositories">
+      <div class="toolbar__row">
+        <fieldset class="segmented" id="period">
+          <legend class="visually-hidden">Period</legend>
+          <label><input type="radio" name="period" value="daily" checked><span>Today</span></label>
+          <label><input type="radio" name="period" value="weekly"><span>This week</span></label>
+          <label><input type="radio" name="period" value="monthly"><span>This month</span></label>
+        </fieldset>
+        <label class="field field--search"><span class="field__label">Search</span><input id="tq" type="search" placeholder="Repository or description" autocomplete="off" spellcheck="false"></label>
+        <label class="field"><span class="field__label">Language</span><select id="lang"><option value="">All languages</option></select></label>
+        <label class="field"><span class="field__label">Sort by</span>
+          <select id="tsort">
+            <option value="gained">Stars gained</option>
+            <option value="stars">Total stars</option>
+            <option value="forks">Forks</option>
+            <option value="name">Name, A to Z</option>
+          </select>
+        </label>
+      </div>
+    </form>
+    <p class="result-line" id="trending-line" role="status" aria-live="polite"></p>
+    <ol class="trend-list" id="trend-list"></ol>
+  </section>
+
+  <section class="view" id="view-suites" role="tabpanel" aria-labelledby="tab-suites" tabindex="0" hidden>
+    <div class="view__head">
+      <h2 class="view__title">Product suites and vendors</h2>
+      <p class="view__lede">Releases grouped by the foundation or company behind them. Select a suite to see every release from it.</p>
+    </div>
+    <div class="suite-list" id="suite-list"></div>
+  </section>
+
+  <section class="view" id="view-sources" role="tabpanel" aria-labelledby="tab-sources" tabindex="0" hidden>
+    <div class="view__head">
+      <h2 class="view__title">Where the releases come from</h2>
+      <p class="view__lede" id="sources-lede"></p>
+    </div>
+    <div class="table-wrap">
+      <table class="board board--sources">
+        <thead><tr><th scope="col">Source</th><th scope="col">Kind</th><th scope="col" class="num">Found last check</th><th scope="col" class="num">On the board</th><th scope="col">Last check</th></tr></thead>
+        <tbody id="source-rows"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer class="credits">
+  <div class="credits__inner">
+    <div class="credits__maker">
+      <p class="credits__name">Built by <a href="https://www.hellopixels.com" target="_blank" rel="noopener">Shenulal Bhaskaran</a></p>
+      <p>CTIO and Solutions Architect, <a href="https://www.hellopixels.com" target="_blank" rel="noopener">HelloPixels</a></p>
+      <p>Dubai, United Arab Emirates. Web, mobile and enterprise software for the GCC.</p>
+      <p><a href="https://www.hellopixels.com" target="_blank" rel="noopener">www.hellopixels.com</a></p>
+    </div>
+    <div class="credits__notes">
+      <p id="credits-refresh">Sources are checked every hour. This page looks for new data every two minutes while it is open.</p>
+      <p>Release data belongs to its publishers. Names and trademarks are the property of their owners.</p>
+      <p>© <span id="year">2026</span> HelloPixels. <a href="https://github.com/shenulal/release-radar" target="_blank" rel="noopener" id="repo-link">Source on GitHub</a></p>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<noscript><p class="noscript">Release Radar needs JavaScript to load and filter the releases.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
