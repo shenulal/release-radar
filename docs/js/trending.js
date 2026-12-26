@@ -1,6 +1,7 @@
 // GitHub's trending repositories for today, this week and this month.
 import { $, el, link, fillSelect, formatClock, formatCompact, formatNumber, plural } from "./dom.js";
 import { getState } from "./state.js";
+import { icon } from "./icons.js";
 
 const PERIOD_LABELS = { daily: "today", weekly: "this week", monthly: "this month" };
 const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
@@ -32,8 +33,8 @@ function entry(repo, position, peak, period) {
   gain.querySelector(".trend__bar span").style.setProperty("--share", (repo.gained / peak).toFixed(3));
   return el("li", { class: "trend" },
     el("span", { class: "trend__rank", text: String(position), "aria-label": `Position ${position}` }),
-    el("div", {},
-      title,
+    el("div", { class: "trend__body" },
+      el("div", { class: "trend__title" }, icon(owner, [repo.url], "icon--small"), title),
       repo.use ? el("p", { class: "trend__use", text: repo.use }) : null,
       el("div", { class: "trend__meta" },
         repo.language ? el("span", { text: repo.language }) : null,

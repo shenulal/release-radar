@@ -32,6 +32,11 @@ class ReleaseRowsTest(unittest.TestCase):
         self.assertEqual((rows[0]["license"], rows[0]["lic"], rows[0]["category"]),
                          ("Open source", "MIT", "Databases & Storage"))
 
+    def test_topics_are_kept_as_search_tags(self):
+        self.assertEqual(github.release_rows(REPO, "GitHub top repos")[0]["tags"], "key value")
+        quiet = {**REPO, "repositoryTopics": {"nodes": []}}
+        self.assertNotIn("tags", github.release_rows(quiet, "GitHub top repos")[0])
+
     def test_display_name_suite_and_category_come_from_the_watch_list(self):
         row = github.release_rows(REPO, "GitHub Releases", "Zxqv DB", "Acme", "Mobile", "Custom text")[0]
         self.assertEqual((row["name"], row["suite"], row["category"], row["use"]),
@@ -81,6 +86,16 @@ class FetchReposTest(unittest.TestCase):
             rows = github.from_watch(groups, "")
         self.assertEqual({(row["name"], row["suite"], row["source"]) for row in rows},
                          {("Zxqv DB 2.1.0", "Acme", "GitHub Releases"), ("Zxqv DB 1.9.0", "Acme", "GitHub Releases")})
+
+
+class NewRepositoriesTest(unittest.TestCase):
+    def test_new_repositories_carry_their_topics_as_tags(self):
+        found = {"items": [{"full_name": "acme/adkit", "description": "Make adverts", "html_url": "https://github.com/acme/adkit",
+                            "created_at": "2026-03-01T00:00:00Z", "license": {"spdx_id": "MIT"},
+                            "topics": ["social-media", "ads"]}]}
+        with mock.patch.object(github.net, "get_json", return_value=found):
+            rows = github.from_new({"min_stars": 50, "limit": 10}, "")
+        self.assertEqual((rows[0]["name"], rows[0]["tags"]), ("acme/adkit", "social media ads"))
 
 
 class TrendingTest(unittest.TestCase):

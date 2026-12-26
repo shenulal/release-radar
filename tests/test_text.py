@@ -49,6 +49,21 @@ class TextTest(unittest.TestCase):
             with self.subTest(tag=tag):
                 self.assertFalse(text.PRERELEASE.search(tag))
 
+    def test_a_description_keeps_enough_words_for_the_purpose_search(self):
+        long_use = "Design and schedule social media adverts " * 12
+        row = text.item("Zxqv", long_use, "https://example.com", "2026-03-04T05:06:07Z", "New tool", "Feed")
+        self.assertGreater(len(row["use"]), 200)
+        self.assertLessEqual(len(row["use"]), text.USE_LIMIT + 1)
+        self.assertTrue(row["use"].endswith("…"))
+
+    def test_topic_tags_are_plain_words_without_repeats_or_markup(self):
+        self.assertEqual(text.topic_tags(["key-value", "Database", "database", "<b>fast</b>", "", None]),
+                         "key value database fast")
+        self.assertEqual(text.topic_tags([]), "")
+        self.assertEqual(text.topic_tags(None), "")
+        many = text.topic_tags([f"topic-{index}" for index in range(40)])
+        self.assertEqual(len(many.split()), 2 * text.MAX_TOPICS)
+
     def test_item_builds_a_row_without_empty_extras(self):
         row = text.item("Zxqv <b>2</b>", "", "https://example.com", "2026-03-04T05:06:07Z", "New version", "Feed",
                         suite="", lic="MIT")

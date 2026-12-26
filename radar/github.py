@@ -10,7 +10,7 @@ from datetime import timedelta
 from typing import Iterable, Optional
 
 from . import classify, net
-from .text import NOW, PRERELEASE, clean, item, version_of
+from .text import NOW, PRERELEASE, clean, item, topic_tags, version_of
 
 log = logging.getLogger("radar")
 
@@ -28,10 +28,13 @@ query($q: String!, $after: String) {
     nodes { ...F } } }"""
 
 
+def repo_topics(repo: dict) -> "list[str]":
+    return [node["topic"]["name"] for node in (repo.get("repositoryTopics") or {}).get("nodes") or []]
+
+
 def repo_hint(repo: dict) -> str:
     """Topics help the classifier. The language does not: a TypeScript app is not a language."""
-    topics = [node["topic"]["name"] for node in (repo.get("repositoryTopics") or {}).get("nodes") or []]
-    return " ".join(topics).replace("-", " ")
+    return " ".join(repo_topics(repo)).replace("-", " ")
 
 
 def repo_license(repo: dict) -> "tuple[str, str]":
@@ -45,6 +48,7 @@ def release_rows(repo: dict, source: str, display: str = "", suite: str = "", ca
     """Stable releases of one repository, at most one per day."""
     rows, days = [], set()
     spdx, licence = repo_license(repo)
+    tags = topic_tags(repo_topics(repo))
     for release in (repo.get("releases") or {}).get("nodes") or []:
         tag, published = release["tagName"], release["publishedAt"]
         if release["isDraft"] or release["isPrerelease"] or not published or PRERELEASE.search(tag):
@@ -53,7 +57,7 @@ def release_rows(repo: dict, source: str, display: str = "", suite: str = "", ca
             continue
         days.add(published[:10])
         row = item(f"{display or repo['name']} {version_of(tag, repo['name'])}", use or repo.get("description"),
-                   release["url"], published, "New version", source, suite=suite, lic=spdx,
+                   release["url"], published, "New version", source, suite=suite, lic=spdx, tags=tags,
                    license=licence if licence != classify.UNKNOWN else "")
         rows.append(classify.classify(row, hint=repo_hint(repo), category=category,
                                       category_fallback="Developer Tools"))
@@ -151,7 +155,7 @@ def from_new(cfg: dict, since: str) -> "list[dict]":
         spdx = (repo.get("license") or {}).get("spdx_id") or ""
         licence = classify.license_from_spdx(spdx)
         row = item(repo["full_name"], repo["description"], repo["html_url"], repo["created_at"], "New open source",
-                   "GitHub", lic=spdx if licence != classify.UNKNOWN else "",
+                   "GitHub", lic=spdx if licence != classify.UNKNOWN else "", tags=topic_tags(repo.get("topics")),
                    license=licence if licence != classify.UNKNOWN else "")
         hint = " ".join(repo.get("topics") or []).replace("-", " ")
         rows.append(classify.classify(row, hint=hint, category_fallback="Developer Tools"))

@@ -2,6 +2,7 @@
 // On the hosted site, live/ is forwarded to the repository, where the hourly check commits new data,
 // so fresh releases appear without a new deployment. Anywhere else the copy next to the page is used.
 import { localDay } from "./dom.js";
+import { makeDoc } from "./search.js";
 
 const LIVE_BASE = "live/";
 const DATA_FILE = "data.json";
@@ -23,10 +24,11 @@ function release(item) {
   const row = {
     name: item.name, use: text(item.use), url: item.url, date: item.date, type: text(item.type),
     source: text(item.source), category: text(item.category) || "Other", license: text(item.license) || "Unknown",
-    suite: text(item.suite), lic: text(item.lic), time, day: localDay(time),
+    suite: text(item.suite), lic: text(item.lic), tags: text(item.tags), time, day: localDay(time),
   };
-  const search = `${row.name} ${row.use} ${row.source} ${row.suite} ${row.category} ${row.lic}`.toLowerCase();
-  return Object.freeze({ ...row, search });
+  // What the search reads: the name counts most, then the topics, the description, and the labels.
+  const meta = `${row.source} ${row.suite} ${row.category} ${row.type} ${row.license} ${row.lic}`;
+  return Object.freeze({ ...row, doc: makeDoc({ name: row.name, tags: row.tags, use: row.use, meta }) });
 }
 
 function repository(repo) {

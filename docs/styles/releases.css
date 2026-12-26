@@ -48,7 +48,7 @@
 .board tbody tr:last-child { border-bottom: 0; }
 .board tbody tr:hover { background: var(--accent-wash); }
 .board .num { text-align: right; }
-.col-category { width: 15%; } .col-license { width: 12.5%; } .col-suite { width: 10%; } .col-date { width: 10.5%; } .col-source { width: 13%; }
+.col-category { width: 13%; } .col-license { width: 11%; } .col-rating { width: 9%; } .col-date { width: 10%; } .col-source { width: 12%; }
 
 .sort-button { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0; background: none; border: 0; font-weight: 700; text-align: left; }
 .sort-button::after { content: ""; width: 0; height: 0; border-inline: 4px solid transparent; border-top: 5px solid var(--rule-strong); transition: transform var(--duration-fast), border-color var(--duration-fast); }
@@ -86,22 +86,35 @@ th[aria-sort="ascending"] .sort-button::after { border-top-color: var(--accent);
 .more-button:active { transform: scale(0.98); }
 .more-button[hidden] { display: none; }
 
+/* Eight columns need room: below this width each release becomes a card. */
+@media (max-width: 1100px) {
+  .board--releases, .board--releases tbody, .board--releases tr, .board--releases td { display: block; width: 100%; }
+  .board--releases thead { display: none; }
+  .board--releases tbody tr {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.45rem var(--space-3); padding: var(--space-4);
+    grid-template-areas:
+      "name name name name name name" "category category category category license license"
+      "g2 g2 capterra capterra trustpilot trustpilot" "date date date source source source";
+  }
+  .board--releases td { padding: 0; }
+  .board--releases td.col-name { grid-area: name; }
+  .board--releases td.col-category { grid-area: category; }
+  .board--releases td.col-license { grid-area: license; }
+  .board--releases td.col-date { grid-area: date; }
+  .board--releases td.col-source { grid-area: source; }
+  .board--releases td[data-site="g2"] { grid-area: g2; }
+  .board--releases td[data-site="capterra"] { grid-area: capterra; }
+  .board--releases td[data-site="trustpilot"] { grid-area: trustpilot; }
+  .board--releases td.col-date, .board--releases td.col-source { color: var(--ink-soft); font-size: var(--text-sm); }
+  .board--releases td.col-license, .board--releases td.col-source { text-align: right; }
+  .board--releases td.col-date .release__sub { display: inline; margin-left: 0.4rem; }
+}
 @media (max-width: 900px) {
   .toolbar { padding: var(--space-4); }
-  .board, .board tbody, .board tr, .board td { display: block; width: 100%; }
-  .board thead { display: none; }
-  .board tbody tr { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "name name" "category license" "date source" "suite suite"; gap: 0.3rem var(--space-3); padding: var(--space-4); }
-  .board td { padding: 0; }
-  .board td.col-name { grid-area: name; }
-  .board td.col-category { grid-area: category; }
-  .board td.col-license { grid-area: license; }
-  .board td.col-date { grid-area: date; }
-  .board td.col-source { grid-area: source; }
-  .board td.col-suite { grid-area: suite; }
-  .board td.col-suite:empty { display: none; }
-  .board td.col-date, .board td.col-source { color: var(--ink-soft); font-size: var(--text-sm); }
-  .board td.col-license, .board td.col-source { text-align: right; }
-  .board--sources tbody tr { grid-template-areas: none; grid-template-columns: 1fr 1fr; align-items: baseline; }
+  .board--sources, .board--sources tbody, .board--sources tr, .board--sources td { display: block; width: 100%; }
+  .board--sources thead { display: none; }
+  .board--sources tbody tr { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem var(--space-3); padding: var(--space-4); align-items: baseline; }
+  .board--sources td { padding: 0; }
   .board--sources td:first-child { font-weight: 700; }
   .board--sources td.col-source-name { grid-column: 1 / -1; }
   .board--sources td.col-status, .board--sources td.col-checks { grid-column: 1 / -1; min-width: 0; }

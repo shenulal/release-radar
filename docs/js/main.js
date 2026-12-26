@@ -1,8 +1,11 @@
 // Page controller: loads the data, wires the controls and re-renders when state or data changes.
 import { $, debounce, el, formatNumber, keepFocus, plural, timeAgo } from "./dom.js";
-import { clearedFilters, clearReleaseFilters, getState, RELEASE_FILTERS, subscribe, TABS, update } from "./state.js";
+import { activeFilters, clearedFilters, clearReleaseFilters, getState, RELEASE_FILTERS, sortFor, subscribe, TABS, update } from "./state.js";
 import { itemKey, loadData, readLastSeen, saveLastSeen, watch } from "./store.js";
-import { filterItems, initReleases, renderReleases, resetPaging } from "./releases.js";
+import { filterItems, initReleases, renderReleases, resetPaging, searchFor } from "./releases.js";
+import { EMPTY_CATALOG, loadCatalog } from "./catalog.js";
+import { renderPicks } from "./picks.js";
+import { initDock, showResultsTop, syncDock } from "./dock.js";
 import { renderPulse } from "./pulse.js";
 import { renderTrending } from "./trending.js";
 import { renderSuites } from "./suites.js";
@@ -12,7 +15,9 @@ import { enhanceSelects, syncCombos } from "./combo.js";
 const THEME_KEY = "release-radar:theme";
 const TOAST_MS = 7000;
 let data = null;
+let catalog = EMPTY_CATALOG;
 let newKeys = new Set();
+let shownCount = 0;
 let toastTimer;
 let summary = { items: null, suites: 0 };
 
@@ -60,7 +65,12 @@ function openReleases(patch) {
 
 // Only the view on screen is rebuilt; the others are drawn when their tab is opened.
 const VIEWS = {
-  releases: () => renderReleases(data, newKeys),
+  releases: () => {
+    const state = getState();
+    shownCount = renderReleases(data, newKeys, catalog);
+    renderPicks(catalog, searchFor(data.items, state.q).query, state);
+    $("ratings-note").hidden = !catalog.tools.length;
+  },
   trending: () => renderTrending(data),
   suites: () => renderSuites(data, (suite) => openReleases({ suite })),
   sources: () => renderSources(data, (src) => openReleases({ src })),
@@ -87,7 +97,17 @@ function draw() {
   $("count-sources").textContent = formatNumber(sourceCount);
   $("lede").textContent = `${formatNumber(data.items.length)} new versions and newly launched tools from the last 60 days, gathered from ${sourceCount} release feeds, product suites and GitHub. Each one is labelled with its category and whether it is open source or paid.`;
   renderStatus();
+  renderClear(state.tab);
   syncCombos();
+}
+
+// The clear button says how much it will clear, and stands down when there is nothing to clear.
+function renderClear(tab) {
+  const filters = activeFilters();
+  const clearLabel = filters ? `Clear ${plural(filters, "filter")}` : "No filters to clear";
+  $("clear").textContent = clearLabel;
+  $("clear").disabled = !filters;
+  syncDock({ tab, filters, clearLabel, summary: `${formatNumber(shownCount)} of ${formatNumber(data.items.length)}` });
 }
 
 function render() {
@@ -125,17 +145,31 @@ function initTheme() {
 }
 
 function initControls() {
-  const onSearch = debounce((event) => update({ q: event.target.value }), 140);
-  $("q").addEventListener("input", onSearch);
+  const search = debounce((q, isFromBar) => {
+    update({ q, ...sortFor(q) });
+    if (isFromBar) showResultsTop();
+  }, 140);
+  // The search box exists twice, in the filters and in the bar that follows the reader down the page.
+  const boxes = [$("q"), $("dock-q")];
+  for (const box of boxes) {
+    box.addEventListener("input", () => {
+      for (const other of boxes) if (other !== box) other.value = box.value;
+      search(box.value, box === $("dock-q"));
+    });
+  }
   for (const id of ["cat", "suite", "type", "src", "days", "sort"]) {
     $(id).addEventListener("change", (event) => update({ [id]: event.target.value }));
   }
   $("filters").addEventListener("submit", (event) => event.preventDefault());
   $("filters").addEventListener("reset", (event) => {
     event.preventDefault();
-    onSearch.cancel(); // a keystroke still waiting must not bring the search back
-    $("q").value = "";
+    search.cancel(); // a keystroke still waiting must not bring the search back
+    const pressed = document.activeElement;
+    for (const box of boxes) box.value = "";
     clearReleaseFilters();
+    // The button that was pressed is now disabled: the keyboard carries on from the search box beside it.
+    if (pressed === $("dock-clear")) $("dock-q").focus({ preventScroll: true });
+    else if (pressed === $("clear")) $("q").focus({ preventScroll: true });
   });
   $("trending-filters").addEventListener("submit", (event) => event.preventDefault());
   $("tq").addEventListener("input", debounce((event) => update({ tq: event.target.value }), 140));
@@ -158,6 +192,7 @@ function initControls() {
     $(`tab-${next}`).focus();
   });
   initReleases(render);
+  initDock();
   enhanceSelects(document.querySelectorAll(".toolbar select"));
 }
 
@@ -169,6 +204,8 @@ async function start() {
     if (changed.some((key) => RELEASE_FILTERS.includes(key) || key === "sort")) resetPaging();
     render();
   });
+  // The catalogue only adds to the board: without it the releases still load, and the reader is told.
+  const catalogLoad = loadCatalog().catch(() => null);
   try {
     data = await loadData();
   } catch (error) {
@@ -179,7 +216,12 @@ async function start() {
   const lastSeen = readLastSeen();
   newKeys = new Set(lastSeen ? data.items.filter((item) => item.date > lastSeen).map(itemKey) : []);
   saveLastSeen(data.updated);
-  render();
+  render(); // the board does not wait for the catalogue
+  catalogLoad.then((loaded) => {
+    if (!loaded) return showToast("Recommendations and review scores could not be loaded. The releases are complete.");
+    catalog = loaded;
+    return render();
+  });
   setInterval(() => keepFocus(renderStatus), 60_000);
   watch(() => data, applyFresh, () => { /* offline or mid-deploy: the next check tries again */ });
 }

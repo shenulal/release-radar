@@ -5,13 +5,15 @@ const DEFAULTS = Object.freeze({
   sort: "date-desc", period: "daily", tq: "", lang: "", tsort: "gained",
 });
 const LIMIT = 120;
+export const BEST_MATCH = "match-desc";
+export const NEWEST = DEFAULTS.sort;
 
 // Links can be edited by hand: values with a fixed vocabulary are checked before they are used.
 const VALID = Object.freeze({
   tab: (value) => TABS.includes(value),
   day: (value) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)),
   days: (value) => /^\d{1,3}$/.test(value),
-  sort: (value) => /^(date|name|category|license|suite|source)-(asc|desc)$/.test(value),
+  sort: (value) => /^(match-desc|(date|name|category|license|suite|source|g2|capterra|trustpilot)-(asc|desc))$/.test(value),
   period: (value) => ["daily", "weekly", "monthly"].includes(value),
   tsort: (value) => ["gained", "stars", "forks", "name"].includes(value),
 });
@@ -49,6 +51,7 @@ export const getState = () => state;
 export const subscribe = (listener) => listeners.add(listener);
 export const RELEASE_FILTERS = Object.freeze(["q", "cat", "lic", "suite", "type", "src", "days", "day"]);
 export const clearedFilters = () => Object.fromEntries(RELEASE_FILTERS.map((key) => [key, DEFAULTS[key]]));
+export const activeFilters = () => RELEASE_FILTERS.filter((key) => state[key].trim()).length;
 
 export function update(patch) {
   const next = Object.freeze({ ...state, ...patch });
@@ -60,7 +63,16 @@ export function update(patch) {
 }
 
 export function clearReleaseFilters() {
-  update(clearedFilters());
+  update({ ...clearedFilters(), ...sortFor("") });
+}
+
+// Typing a search switches the order to best match; emptying it goes back to newest first.
+// An order the reader chose themselves is left alone.
+export function sortFor(q) {
+  const searching = Boolean(q.trim());
+  if (searching && !state.q.trim() && state.sort === NEWEST) return { sort: BEST_MATCH };
+  if (!searching && state.sort === BEST_MATCH) return { sort: NEWEST };
+  return {};
 }
 
 window.addEventListener("popstate", () => {

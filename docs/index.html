@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Release Radar: new software versions and tools, checked every hour</title>
-<meta name="description" content="A searchable, sortable board of new software releases and newly launched tools from over 120 release feeds, the Apache, CNCF, HashiCorp and JetBrains product suites, and GitHub trending. Each entry shows its category and whether it is open source or paid.">
+<meta name="description" content="A searchable, sortable board of new software releases and newly launched tools from over 120 release feeds, the Apache, CNCF, HashiCorp and JetBrains product suites, and GitHub trending. Search by purpose to get tool recommendations with G2, Capterra and Trustpilot scores. Each entry shows its category and whether it is open source or paid.">
 <meta name="author" content="Shenulal Bhaskaran, HelloPixels">
 <meta name="theme-color" content="#14233b">
 <meta property="og:title" content="Release Radar">
@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="styles/releases.css">
 <link rel="stylesheet" href="styles/views.css">
 <link rel="stylesheet" href="styles/combo.css">
+<link rel="stylesheet" href="styles/finder.css">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to the releases</a>
@@ -59,6 +60,7 @@
   </div>
 </header>
 
+<div class="masthead">
 <nav class="tabs" aria-label="Views">
   <div class="tabs__inner" role="tablist">
     <button class="tab" role="tab" id="tab-releases" data-tab="releases" aria-controls="view-releases" aria-selected="true" type="button">Releases <span class="tab__count" id="count-releases"></span></button>
@@ -67,17 +69,31 @@
     <button class="tab" role="tab" id="tab-sources" data-tab="sources" aria-controls="view-sources" aria-selected="false" tabindex="-1" type="button">Sources <span class="tab__count" id="count-sources"></span></button>
   </div>
 </nav>
+<div class="dock" id="dock" role="search" aria-label="Search and filters, always in reach">
+  <div class="dock__inner">
+    <label class="dock__search">
+      <span class="visually-hidden">Search releases and tools</span>
+      <input id="dock-q" type="search" placeholder="Search by name or purpose" autocomplete="off" spellcheck="false" maxlength="120">
+    </label>
+    <p class="dock__count" id="dock-count" aria-hidden="true"></p>
+    <button class="dock__button" id="dock-filters" type="button" aria-expanded="false" aria-controls="filters">Filters</button>
+    <button class="clear-button clear-button--dock" id="dock-clear" type="button" disabled>Clear</button>
+  </div>
+</div>
+</div>
 
 <main id="main">
   <section class="view" id="view-releases" role="tabpanel" aria-labelledby="tab-releases" tabindex="0">
+    <div class="toolbar-slot" id="toolbar-slot">
     <form class="toolbar" id="filters" role="search" aria-label="Filter releases">
       <div class="toolbar__row">
         <label class="field field--search">
-          <span class="field__label">Search</span>
-          <input id="q" type="search" placeholder="Name, purpose, source or suite" autocomplete="off" spellcheck="false">
+          <span class="field__label">Search by name or by what you need to do</span>
+          <input id="q" type="search" placeholder="Try “design instagram ads”, “password manager” or “kafka”" autocomplete="off" spellcheck="false" maxlength="120" aria-describedby="q-hint">
         </label>
         <div class="field"><label class="field__label" for="sort" id="sort-label">Sort by</label>
           <select id="sort">
+            <option value="match-desc">Best match</option>
             <option value="date-desc">Newest first</option>
             <option value="date-asc">Oldest first</option>
             <option value="name-asc">Name, A to Z</option>
@@ -90,9 +106,16 @@
             <option value="suite-desc">Suite, Z to A</option>
             <option value="source-asc">Source, A to Z</option>
             <option value="source-desc">Source, Z to A</option>
+            <option value="g2-desc">G2 score, highest first</option>
+            <option value="g2-asc">G2 score, lowest first</option>
+            <option value="capterra-desc">Capterra score, highest first</option>
+            <option value="capterra-asc">Capterra score, lowest first</option>
+            <option value="trustpilot-desc">Trustpilot score, highest first</option>
+            <option value="trustpilot-asc">Trustpilot score, lowest first</option>
           </select>
         </div>
       </div>
+      <p class="toolbar__hint" id="q-hint">The search reads names, descriptions, topics, categories and sources, and understands related words: “ads” also finds advertising and marketing tools.</p>
       <fieldset class="chips" id="license-chips">
         <legend class="field__label">Licence</legend>
       </fieldset>
@@ -110,20 +133,25 @@
             <option value="30">Last 30 days</option>
           </select>
         </div>
-        <button class="ghost-button ghost-button--ink" id="clear" type="reset">Clear filters</button>
+        <button class="clear-button" id="clear" type="reset" disabled>Clear filters</button>
       </div>
     </form>
+    </div>
+
+    <section class="picks" id="picks" aria-labelledby="picks-title" hidden></section>
 
     <p class="result-line" id="result-line" role="status" aria-live="polite"></p>
 
     <div class="table-wrap">
-      <table class="board" id="board">
+      <table class="board board--releases" id="board">
         <thead>
           <tr>
             <th scope="col" class="col-name"><button class="sort-button" data-sort="name" type="button">Name and purpose</button></th>
             <th scope="col" class="col-category"><button class="sort-button" data-sort="category" type="button">Category</button></th>
             <th scope="col" class="col-license"><button class="sort-button" data-sort="license" type="button">Licence</button></th>
-            <th scope="col" class="col-suite"><button class="sort-button" data-sort="suite" type="button">Suite</button></th>
+            <th scope="col" class="col-rating"><button class="sort-button" data-sort="g2" type="button">G2</button></th>
+            <th scope="col" class="col-rating"><button class="sort-button" data-sort="capterra" type="button">Capterra</button></th>
+            <th scope="col" class="col-rating"><button class="sort-button" data-sort="trustpilot" type="button">Trustpilot</button></th>
             <th scope="col" class="col-date"><button class="sort-button" data-sort="date" type="button">Released</button></th>
             <th scope="col" class="col-source"><button class="sort-button" data-sort="source" type="button">Found on</button></th>
           </tr>
@@ -133,6 +161,7 @@
     </div>
     <button class="more-button" id="more" type="button" hidden>Show 100 more</button>
     <p class="footnote">For newly found tools, the date is the day they were posted or first published on the source. Licence labels come from the project's declared licence where one exists; otherwise they are inferred from the description and marked Unknown when there is no evidence.</p>
+    <p class="footnote" id="ratings-note">G2, Capterra and Trustpilot scores are out of 5 and link to the page they were read from. They are a dated snapshot, not a live feed, and are on file only for well-known tools. “Not available” means no confirmed score is on file for that tool on that site; it does not mean the tool is poorly rated. Icons are loaded from each tool's own site or GitHub account.</p>
   </section>
 
   <section class="view" id="view-trending" role="tabpanel" aria-labelledby="tab-trending" tabindex="0" hidden>
@@ -207,6 +236,7 @@
   </div>
 </footer>
 
+<div class="scrim" id="scrim" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <noscript><p class="noscript">Release Radar needs JavaScript to load and filter the releases.</p></noscript>
 <script type="module" src="js/main.js"></script>

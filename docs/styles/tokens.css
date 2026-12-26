@@ -11,6 +11,8 @@
   --rule-strong: light-dark(#93a3a8, #3d516f);
   --accent: light-dark(#a61e6b, #f06cb4);
   --accent-wash: light-dark(#f6e3ee, #3a1c3a);
+  --on-accent: light-dark(#ffffff, #1d0f1e);
+  --icon-tile: #ffffff;
   --chart-blue: light-dark(#2a5ca6, #7fb0f5);
 
   --band: light-dark(#14233b, #0a111e);

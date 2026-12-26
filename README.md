@@ -2,7 +2,9 @@
 
 A searchable, sortable board of new software versions and newly launched tools.
 Every entry shows what it is for, its category, whether it is open source or paid,
-the suite or vendor behind it, and when it was released.
+the suite or vendor behind it, and when it was released. A search by purpose, such as
+"design instagram ads", also recommends well-known tools for the job with their G2, Capterra and
+Trustpilot scores.
 
 - **Live site:** https://www.releaseradar.wiki (also reachable at https://release-radar-five.vercel.app)
 - **Data:** refreshed every hour by GitHub Actions; the page itself looks for new data every two minutes.
@@ -92,6 +94,32 @@ Edit `sources.json`. No code changes are needed.
 
 The schedule is the `cron` line in `.github/workflows/update.yml`.
 
+### Search, recommendations and review scores
+
+The search box reads each row's name, GitHub topics, description, category, suite, source and licence
+(`docs/js/search.js`). Words are matched in their other forms ("design" finds "designer") and through
+related words (`docs/js/vocabulary.js`: "ads" also finds advertising and marketing). Rows are ranked by
+where the words appear, and a search of three or more words may miss one of them.
+
+`docs/tools.json` is a hand-kept catalogue of well-known tools: what each is, what it is used for, its
+licence, and its review scores. It does two jobs:
+
+- **Recommendations.** A purpose search lists the catalogue tools that fit, ranked by how closely their
+  stated purposes match and then by review scores (a score counts for more when more reviews stand behind it).
+- **Review columns.** A release that belongs to a catalogue tool shows that tool's G2, Capterra and
+  Trustpilot scores. Everything else shows "Not available".
+
+The scores are a dated snapshot (`checked` in the file), read from search-engine listings of the three
+sites, because all three refuse automated requests. A score is recorded only when the listing states it
+plainly for that product; conflicting or thinly reviewed figures are left out. To add or correct one,
+edit `docs/tools.json`: `ratings.g2`, `ratings.capterra` and `ratings.trustpilot` each take a `score`
+out of 5, an optional `reviews` count and the `url` of the review page. Live scores would need the
+official G2 and Trustpilot APIs, which require your own keys; Capterra has no public API. Check each
+site's terms before republishing its scores commercially.
+
+Icons come from each tool's own site (through Google's favicon service) or its GitHub account picture.
+When neither has one, the icon of the source the row was found on is used, then a letter tile.
+
 ## Run it locally
 
     GITHUB_TOKEN=$(gh auth token) python3 fetch.py
@@ -104,6 +132,7 @@ and reported on the Sources tab.
 Run the tests:
 
     python3 -m unittest discover -s tests -t .
+    node --test tests/js/search.test.mjs tests/js/catalog.test.mjs tests/js/board.test.mjs
 
 ## Layout
 
@@ -112,8 +141,9 @@ Run the tests:
     radar/                collectors: feeds, github, suites (Apache, CNCF, endoflife, HashiCorp, JetBrains),
                           classify (category and licence), health (the hourly check list), due (is a check due?),
                           net (HTTP), text (dates and clean-up)
-    docs/                 the site: index.html, js/ (ES modules, no build step), styles/, data.json
-    tests/                unit tests (standard library unittest)
+    docs/                 the site: index.html, js/ (ES modules, no build step), styles/, data.json,
+                          tools.json (the tool catalogue with review scores)
+    tests/                unit tests (standard library unittest; tests/js for the page's search and catalogue)
     vercel.json           static hosting, security headers, the /live data forward
 
 ## Sources not included

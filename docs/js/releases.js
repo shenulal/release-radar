@@ -1,19 +1,36 @@
 // The main board: filtering, sorting and rendering of releases.
 import { $, el, link, fillSelect, formatDay, formatNumber, plural, timeAgo } from "./dom.js";
-import { getState, update } from "./state.js";
+import { getState, RELEASE_FILTERS, update } from "./state.js";
 import { itemKey } from "./store.js";
+import { parseQuery, scoreAll } from "./search.js";
+import { RATING_SITES, ratingOf, toolFor } from "./catalog.js";
+import { icon } from "./icons.js";
+import { ratingMark } from "./ratings.js";
 
 const PAGE = 100;
 const DAY_MS = 86_400_000;
+const COLUMNS = 8;
 export const LICENSES = ["Open source", "Paid", "Freemium", "Free", "Source-available", "Unknown"];
-const SORT_FIELDS = { date: "date", name: "name", category: "category", license: "license", suite: "suite", source: "source" };
+const TEXT_SORTS = { name: "name", category: "category", license: "license", suite: "suite", source: "source" };
+const RATING_SORTS = RATING_SITES.map((site) => site.key);
+const HIGHEST_FIRST = ["date", "match", ...RATING_SORTS]; // the first click on these headers sorts downwards
 const SELECTS = { cat: "category", suite: "suite", type: "type", src: "source" };
 const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 let shown = PAGE;
-let memo = { items: null, key: "", matches: [] };
+let memo = { items: null, catalog: null, key: "", matches: [] };
+let lookup = { items: null, text: null, query: null, scores: null };
+
+// The search is worked out once for each text and reused by the board, the counts and the day chart.
+export function searchFor(items, text) {
+  if (lookup.items !== items || lookup.text !== text) {
+    const query = parseQuery(text);
+    lookup = { items, text, query, scores: query ? scoreAll(query, items) : null };
+  }
+  return lookup;
+}
 
 export function filterItems(items, state, skip = "") {
-  const words = state.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const { scores } = searchFor(items, state.q);
   const since = state.days ? Date.now() - Number(state.days) * DAY_MS : 0;
   return items.filter((item) => {
     if (skip !== "cat" && state.cat && item.category !== state.cat) return false;
@@ -23,15 +40,30 @@ export function filterItems(items, state, skip = "") {
     if (skip !== "src" && state.src && item.source !== state.src) return false;
     if (skip !== "day" && state.day && item.day !== state.day) return false;
     if (since && item.time < since) return false;
-    return words.every((word) => item.search.includes(word));
+    return !scores || scores.has(item);
   });
 }
 
-export function sortItems(items, sort) {
+const newestFirst = (a, b) => b.time - a.time || collator.compare(a.name, b.name);
+
+// context: { scores, catalog }. Rows without a value for the chosen column always go last.
+export function sortItems(items, sort, context = {}) {
   const [field, direction] = sort.split("-");
-  const key = SORT_FIELDS[field] ?? "date";
   const sign = direction === "asc" ? 1 : -1;
-  if (key === "date") return [...items].sort((a, b) => sign * (a.time - b.time) || collator.compare(a.name, b.name));
+  if (field === "match" && context.scores) {
+    const points = (item) => context.scores.get(item)?.score ?? 0;
+    return [...items].sort((a, b) => points(b) - points(a) || newestFirst(a, b));
+  }
+  if (RATING_SORTS.includes(field) && context.catalog) {
+    const value = (item) => ratingOf(toolFor(item, context.catalog), field)?.score ?? null;
+    return [...items].sort((a, b) => {
+      const [left, right] = [value(a), value(b)];
+      if ((left === null) !== (right === null)) return left === null ? 1 : -1;
+      return sign * ((left ?? 0) - (right ?? 0)) || newestFirst(a, b);
+    });
+  }
+  const key = TEXT_SORTS[field];
+  if (!key) return [...items].sort((a, b) => (field === "date" ? sign * (a.time - b.time) : 0) || newestFirst(a, b));
   return [...items].sort((a, b) => {
     const left = a[key];
     const right = b[key];
@@ -41,10 +73,11 @@ export function sortItems(items, sort) {
 }
 
 // Filtering and sorting 4,000 rows is repeated only when the data or the filters change.
-function matchesFor(data, state) {
+function matchesFor(data, state, catalog) {
   const key = [state.q, state.cat, state.lic, state.suite, state.type, state.src, state.days, state.day, state.sort].join("\u0001");
-  if (memo.items !== data.items || memo.key !== key) {
-    memo = { items: data.items, key, matches: sortItems(filterItems(data.items, state), state.sort) };
+  if (memo.items !== data.items || memo.catalog !== catalog || memo.key !== key) {
+    const context = { scores: searchFor(data.items, state.q).scores, catalog };
+    memo = { items: data.items, catalog, key, matches: sortItems(filterItems(data.items, state), state.sort, context) };
   }
   return memo.matches;
 }
@@ -62,31 +95,41 @@ function filterButton(text, patch, label, focus) {
   return el("button", { class: "cell-button", type: "button", text, title: label, dataset: { focus }, onclick: () => update(patch) });
 }
 
-function row(item, isNew) {
+function row(item, isNew, tool, sourceSite) {
   const license = item.license;
   const key = itemKey(item);
-  return el("tr", { class: isNew ? "release--new" : "" },
+  const found = RATING_SITES.map((site) => ratingOf(tool, site.key));
+  const ratings = RATING_SITES.map((site, index) => el("td", { class: "col-rating", dataset: { label: site.label, site: site.key } },
+    ratingMark(found[index], site.label)));
+  const classes = [isNew ? "release--new" : "", found.some(Boolean) ? "" : "release--unrated"].filter(Boolean).join(" ");
+  return el("tr", { class: classes },
     el("td", { class: "col-name" },
-      link(item.name, item.url, "release__name"),
-      el("p", { class: "release__use", text: item.use })),
+      el("div", { class: "release" },
+        icon(item.name, [tool?.site, item.url, sourceSite]),
+        el("div", { class: "release__text" },
+          link(item.name, item.url, "release__name"),
+          el("p", { class: "release__use", text: item.use, title: item.use })))),
     el("td", { class: "col-category" },
       filterButton(item.category, { cat: item.category }, `Show only ${item.category}`, `cat:${key}`),
-      el("span", { class: "release__sub", text: item.type })),
+      el("span", { class: "release__sub", text: item.type }),
+      item.suite ? el("span", { class: "release__sub release__suite" }, "Suite: ",
+        filterButton(item.suite, { suite: item.suite }, `Show only ${item.suite}`, `suite:${key}`)) : null),
     el("td", { class: "col-license" },
       el("span", { class: `badge${license === "Unknown" ? " badge--unknown" : ""}`, dataset: { license }, text: license }),
       item.lic ? el("span", { class: "release__sub", text: item.lic }) : null),
-    el("td", { class: "col-suite" },
-      item.suite ? filterButton(item.suite, { suite: item.suite }, `Show only ${item.suite}`, `suite:${key}`) : null),
+    ...ratings,
     el("td", { class: "col-date" },
       el("time", { datetime: item.date, text: formatDay(item.date) }),
       el("span", { class: "release__sub", text: timeAgo(item.date) })),
     el("td", { class: "col-source" }, filterButton(item.source, { src: item.source }, `Show only ${item.source}`, `src:${key}`)));
 }
 
-function emptyRow() {
-  return el("tr", {}, el("td", { colspan: "6", class: "empty" },
-    el("strong", { text: "No releases match these filters." }),
-    "Widen the date range, remove a filter, or clear them all to see everything again."));
+function emptyRow(searching) {
+  return el("tr", {}, el("td", { colspan: String(COLUMNS), class: "empty" },
+    el("strong", { text: searching ? "No release from the last 60 days matches this search." : "No releases match these filters." }),
+    searching
+      ? "The board lists new versions and new tools only. Try fewer or different words, or remove a filter."
+      : "Widen the date range, remove a filter, or clear them all to see everything again."));
 }
 
 function renderChips(data, state) {
@@ -122,20 +165,38 @@ function renderHeaders(sort) {
   }
 }
 
-export function renderReleases(data, newKeys) {
+// How well the rows on show match the search: every word, or only most of the words.
+function fitNote(matches, search) {
+  const words = search.query.terms.length;
+  const full = matches.filter((item) => search.scores.get(item).matched.length === words).length;
+  if (!matches.length || full === matches.length) return "";
+  return full ? ` ${formatNumber(full)} contain every word, the rest most of them.` : " None contains every word; these contain most of them.";
+}
+
+function resultLine(matches, total, state, search) {
+  const count = el("strong", { text: plural(matches.length, "release") });
+  if (!search.query) return [count, matches.length === total ? " on the board." : ` of ${formatNumber(total)} match your filters.`];
+  const others = RELEASE_FILTERS.some((key) => key !== "q" && state[key]) ? " and your filters" : "";
+  const order = state.sort.startsWith("match") && matches.length > 1 ? " Closest matches first." : "";
+  return [count, ` of ${formatNumber(total)} match “${state.q.trim()}”${others}.${fitNote(matches, search)}${order}`];
+}
+
+export function renderReleases(data, newKeys, catalog) {
   const state = getState();
-  const matches = matchesFor(data, state);
+  const matches = matchesFor(data, state, catalog);
   const visible = matches.slice(0, shown);
-  $("rows").replaceChildren(...(visible.length ? visible.map((item) => row(item, newKeys.has(itemKey(item)))) : [emptyRow()]));
+  const sites = new Map(data.sources.flatMap((source) => [[source.id, source.site], [source.name, source.site]]));
+  const rows = visible.map((item) => row(item, newKeys.has(itemKey(item)), toolFor(item, catalog), sites.get(item.source)));
+  $("rows").replaceChildren(...(rows.length ? rows : [emptyRow(Boolean(state.q.trim()))]));
   $("more").hidden = matches.length <= shown;
   $("more").textContent = `Show ${Math.min(PAGE, matches.length - shown)} more`;
-  const line = $("result-line");
-  line.replaceChildren(el("strong", { text: plural(matches.length, "release") }),
-    matches.length === data.items.length ? " on the board." : ` of ${formatNumber(data.items.length)} match your filters.`);
+  $("result-line").replaceChildren(...resultLine(matches, data.items.length, state, searchFor(data.items, state.q)));
   renderChips(data, state);
   renderSelects(data, state);
   renderHeaders(state.sort);
-  if (document.activeElement !== $("q")) $("q").value = state.q; // never overwrite what is being typed
+  for (const id of ["q", "dock-q"]) {
+    if (document.activeElement !== $(id)) $(id).value = state.q; // never overwrite what is being typed
+  }
   $("sort").value = state.sort;
   if ($("sort").selectedIndex < 0) $("sort").value = "date-desc";
   $("days").value = state.days;
@@ -151,7 +212,7 @@ export function initReleases(rerender) {
   for (const button of document.querySelectorAll(".sort-button")) {
     button.addEventListener("click", () => {
       const [field, direction] = getState().sort.split("-");
-      const firstDirection = button.dataset.sort === "date" ? "desc" : "asc";
+      const firstDirection = HIGHEST_FIRST.includes(button.dataset.sort) ? "desc" : "asc";
       const next = field === button.dataset.sort ? (direction === "asc" ? "desc" : "asc") : firstDirection;
       update({ sort: `${button.dataset.sort}-${next}` });
     });

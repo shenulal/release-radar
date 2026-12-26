@@ -34,7 +34,9 @@ jobs:
           python-version: "3.12"
       - name: Run the tests
         if: steps.due.outputs.due != 'false'
-        run: python -m unittest discover -s tests -t .
+        run: |
+          python -m unittest discover -s tests -t .
+          node --test tests/js/search.test.mjs tests/js/catalog.test.mjs tests/js/board.test.mjs
       - name: Check every source for new releases
         if: steps.due.outputs.due != 'false'
         run: python fetch.py

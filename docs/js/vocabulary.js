@@ -1,0 +1,92 @@
+// The words the purpose search knows about. Edit these lists to tune what a search finds.
+
+// Words that carry no purpose: "best tools for designing ads" searches for "designing" and "ads".
+export const STOP_WORDS = new Set([
+  "a", "an", "the", "and", "or", "for", "to", "of", "in", "on", "with", "by", "at", "from", "as", "into", "that",
+  "which", "is", "are", "be", "can", "do", "does", "how", "what", "i", "we", "me", "my", "our", "your", "you", "it",
+  "want", "need", "looking", "find", "identify", "choose", "use", "using", "used", "help", "helps", "make", "making",
+  "tool", "tools", "app", "apps", "application", "applications", "software", "suite", "suites", "platform",
+  "platforms", "program", "programs", "product", "products", "solution", "solutions", "best", "top", "good", "great",
+  "suitable", "some", "any", "new", "latest",
+]);
+
+// Words ending in "s" that are not plurals, so the search does not shorten them.
+export const NOT_PLURAL = new Set([
+  "aws", "ios", "macos", "dns", "css", "cms", "sms", "tls", "https", "nginx", "kubernetes", "redis", "postgres",
+  "jenkins", "canvas", "sass", "less", "analytics", "devops", "express", "wordpress", "windows", "atlas", "nodejs",
+  "js", "ts", "os", "as", "is", "us", "saas", "paas", "iaas", "news", "series", "always", "across",
+]);
+
+// Each line is a group of related words. Typing one of them also finds the others, at a lower rank.
+export const CONCEPTS = [
+  ["ad", "advert", "advertising", "advertisement", "marketing", "campaign", "promotion", "promo", "ppc"],
+  ["instagram", "facebook", "tiktok", "linkedin", "social media", "social network", "reel", "influencer"],
+  ["design", "graphic", "creative", "template", "mockup", "visual", "artwork", "banner", "poster", "flyer", "illustration"],
+  ["image", "photo", "picture", "photography", "thumbnail"],
+  ["video", "clip", "film", "footage", "movie", "animation", "reel"],
+  ["audio", "sound", "music", "podcast", "voice", "speech"],
+  ["edit", "editor", "retouch"],
+  ["logo", "brand", "branding"],
+  ["email", "mail", "newsletter", "inbox", "smtp"],
+  ["chat", "messaging", "message", "messenger"],
+  ["meeting", "video call", "conference", "webinar"],
+  ["schedule", "calendar", "booking", "appointment", "planner"],
+  ["project management", "task", "kanban", "todo", "to-do", "roadmap", "sprint", "backlog"],
+  ["note", "wiki", "knowledge base", "documentation", "docs", "document"],
+  ["crm", "sales", "lead", "customer relationship", "deal"],
+  ["support", "helpdesk", "help desk", "ticketing", "customer service"],
+  ["accounting", "invoice", "bookkeeping", "billing", "finance", "expense", "payroll"],
+  ["ecommerce", "e-commerce", "shop", "store", "checkout", "cart", "sell"],
+  ["website", "site", "landing page", "web page", "cms", "blog", "website builder"],
+  ["seo", "search engine", "keyword", "backlink", "ranking"],
+  ["analytics", "metric", "dashboard", "report", "insight", "business intelligence", "bi"],
+  ["database", "sql", "nosql", "db"],
+  ["file storage", "backup", "sync", "file sharing", "cloud storage"],
+  ["monitor", "observability", "alerting", "logging", "tracing", "apm", "uptime"],
+  ["deploy", "deployment", "hosting", "ci/cd", "release pipeline", "continuous integration"],
+  ["test", "qa", "e2e", "end-to-end", "unit test"],
+  ["security", "vulnerability", "scanner", "pentest", "firewall", "encryption"],
+  ["password", "credential", "secret", "passkey", "vault"],
+  ["vpn", "privacy", "proxy", "anonymous"],
+  ["authentication", "auth", "login", "sso", "single sign-on", "identity", "oauth"],
+  ["ai", "llm", "gpt", "machine learning", "ml", "agent", "chatbot", "generative"],
+  ["code", "coding", "programming", "developer", "ide"],
+  ["api", "rest", "graphql", "endpoint", "sdk"],
+  ["container", "containerised", "containerized", "orchestration", "helm"],
+  ["automation", "automate", "workflow", "no-code", "integration"],
+  ["form", "survey", "questionnaire", "quiz", "poll"],
+  ["translate", "translation", "localisation", "localization", "i18n", "multilingual"],
+  ["write", "writing", "copywriting", "copy", "grammar", "proofread"],
+  ["presentation", "slide", "deck", "pitch"],
+  ["spreadsheet", "sheet", "worksheet"],
+  ["diagram", "flowchart", "whiteboard", "mind map", "wireframe"],
+  ["mobile", "ios", "android", "smartphone"],
+  ["game", "gaming", "game engine"],
+  ["3d", "modelling", "modeling", "render", "cad"],
+  ["transcribe", "transcription", "caption", "subtitle", "speech to text"],
+  ["screenshot", "screen recording", "screen capture", "recorder"],
+  ["pdf", "ocr", "scan"],
+  ["terminal", "shell", "cli", "command line", "console"],
+  ["browser", "web browser", "browsing"],
+  ["linux", "distro", "distribution"],
+  ["hr", "recruiting", "hiring", "onboarding", "applicant"],
+  ["signature", "e-signature", "contract", "agreement"],
+  ["open source", "oss", "foss", "free software"],
+  ["self-hosted", "self hosted", "on-premise", "on-prem"],
+  ["event streaming", "queue", "message broker", "pubsub", "messaging system"],
+  ["etl", "data pipeline", "data engineering", "warehouse", "lakehouse"],
+  ["network", "dns", "cdn", "load balancer", "reverse proxy"],
+  ["virtual machine", "vm", "hypervisor", "virtualization", "virtualisation"],
+  ["remote desktop", "ssh", "remote access"],
+];
+
+// Two spellings of the same thing. Unlike a related word, the other spelling counts in full.
+export const ALIASES = [
+  ["postgres", "postgresql"], ["kubernetes", "k8s"], ["javascript", "js"], ["typescript", "ts"],
+  ["golang", "go"], ["ecommerce", "e-commerce"], ["ad", "advert", "advertisement"], ["photo", "photograph"],
+  ["app", "application"], ["ai", "artificial intelligence"], ["ml", "machine learning"], ["ui", "user interface"],
+  ["ux", "user experience"], ["vm", "virtual machine"], ["db", "database"], ["docs", "documentation"],
+  ["repo", "repository"], ["config", "configuration"], ["auth", "authentication"], ["sso", "single sign-on"],
+  ["bi", "business intelligence"], ["localisation", "localization"], ["modelling", "modeling"],
+  ["optimisation", "optimization"], ["visualisation", "visualization"], ["organise", "organize"],
+];

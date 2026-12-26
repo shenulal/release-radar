@@ -1,0 +1,142 @@
+/* --- Tool icons: the tool's own logo on a white tile, or its first letter when none is found --- */
+.icon {
+  flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; overflow: hidden;
+  background: var(--icon-tile); border: 1px solid var(--rule); border-radius: 7px;
+}
+.icon img { display: block; width: 100%; height: 100%; padding: 3px; object-fit: contain; }
+.icon--letter { background: var(--paper); border-color: var(--rule-strong); }
+.icon--letter::before { content: attr(data-letter); color: var(--ink-soft); font-family: var(--font-display); font-weight: 800; font-stretch: 112%; line-height: 1; }
+.icon--large { width: 3.5rem; height: 3.5rem; border-radius: 11px; }
+.icon--large img { padding: 6px; }
+.icon--large.icon--letter::before { font-size: var(--text-lg); }
+.icon--small { width: 1.5rem; height: 1.5rem; border-radius: 5px; }
+.icon--small img { padding: 1px; }
+.icon--small.icon--letter::before { font-size: var(--text-xs); }
+
+.release { display: flex; align-items: flex-start; gap: var(--space-3); }
+.release__text { min-width: 0; }
+.release__suite .cell-button { font-size: inherit; color: inherit; }
+.release__suite .cell-button:hover { color: var(--accent); }
+.col-license .badge { white-space: normal; }
+.trend__title { display: flex; align-items: center; gap: var(--space-2); }
+
+/* --- Review scores: the number, a five-step scale under it, then how many reviews stand behind it --- */
+.rating { display: inline-grid; gap: 0.2rem; color: var(--ink); text-decoration: none; }
+.rating__score { font-size: var(--text-md); font-weight: 700; line-height: 1.1; }
+.rating__scale { width: 2.75rem; height: 4px; background: var(--rule); border-radius: var(--radius-pill); overflow: hidden; }
+.rating__scale span { display: block; height: 100%; background: var(--ink); transform: scaleX(var(--share, 0)); transform-origin: left; transition: background-color var(--duration-fast); }
+.rating__count { color: var(--ink-soft); font-size: var(--text-xs); }
+a.rating:hover .rating__score { color: var(--accent); text-decoration: underline; }
+a.rating:hover .rating__scale span { background: var(--accent); }
+.rating--none { color: var(--ink-soft); font-size: var(--text-xs); }
+.board .col-rating { padding-inline: 0.4rem; }
+
+/* --- Clear filters: a solid button that says how much it clears --- */
+.clear-button {
+  align-self: end; display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.6rem; padding: 0 1.1rem;
+  background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); border-radius: var(--radius-sm);
+  font-weight: 700; white-space: nowrap;
+  transition: background-color var(--duration-fast), border-color var(--duration-fast), transform var(--duration-fast);
+}
+.clear-button::before { content: "×"; font-size: 1.35em; font-weight: 400; line-height: 1; translate: 0 -0.05em; }
+.clear-button:hover { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.clear-button:active { transform: scale(0.97); }
+.clear-button:disabled { background: transparent; color: var(--ink-soft); border: 1px dashed var(--rule-strong); font-weight: 400; cursor: default; transform: none; }
+.clear-button:disabled::before { display: none; }
+.toolbar__hint { max-width: 78ch; margin-top: calc(var(--space-2) * -1); color: var(--ink-soft); font-size: var(--text-xs); }
+
+/* --- The bar that follows the reader down the board --- */
+.dock {
+  position: absolute; inset: 100% 0 auto 0; z-index: 0; background: var(--band); color: var(--band-ink);
+  box-shadow: 0 14px 28px -18px rgb(0 0 0 / 0.75);
+  opacity: 0; visibility: hidden; transform: translateY(-100%);
+  transition: transform var(--duration-normal) var(--ease-out), opacity var(--duration-fast), visibility 0s linear var(--duration-normal);
+}
+.dock--shown { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.dock__inner { display: flex; align-items: center; gap: var(--space-3); max-width: var(--page); margin: 0 auto; padding: var(--space-2) var(--gutter); }
+.dock__search { flex: 1 1 12rem; min-width: 0; }
+.dock__search input {
+  width: 100%; min-height: 2.4rem; padding: 0.4rem 0.75rem; background: var(--surface-raised); color: var(--ink);
+  border: 1px solid transparent; border-radius: var(--radius-sm);
+}
+.dock__search input:focus-visible { outline: 2px solid var(--band-accent); outline-offset: 1px; }
+.dock__count { flex: none; color: var(--band-soft); font-size: var(--text-sm); white-space: nowrap; }
+.dock__button {
+  flex: none; min-height: 2.4rem; padding: 0 0.95rem; background: transparent; color: var(--band-ink);
+  border: 1px solid rgb(233 238 240 / 0.45); border-radius: var(--radius-sm); font-size: var(--text-sm); font-weight: 700; white-space: nowrap;
+  transition: background-color var(--duration-fast), border-color var(--duration-fast), color var(--duration-fast);
+}
+.dock__button::after { content: ""; display: inline-block; width: 0; height: 0; margin-left: 0.5rem; border-inline: 4px solid transparent; border-top: 5px solid currentColor; vertical-align: 0.12em; transition: transform var(--duration-fast); }
+.dock__button:hover, .dock__button[aria-expanded="true"] { background: var(--band-ink); border-color: var(--band-ink); color: var(--band); }
+.dock__button[aria-expanded="true"]::after { transform: rotate(180deg); }
+.clear-button--dock { align-self: auto; min-height: 2.4rem; background: var(--band-accent); border-color: var(--band-accent); color: #1d0f1e; font-size: var(--text-sm); }
+.clear-button--dock:hover { background: var(--band-ink); border-color: var(--band-ink); color: var(--band); }
+.clear-button--dock:disabled { background: transparent; color: var(--band-soft); border-color: rgb(233 238 240 / 0.3); }
+
+/* The filters, brought down under the bar. Their place in the page keeps its height meanwhile. */
+.toolbar--drawer {
+  position: fixed; z-index: 4; top: var(--drawer-top, 7rem); left: 50%; translate: -50% 0;
+  width: min(calc(var(--page) - 2 * var(--gutter)), calc(100vw - 2 * var(--gutter)));
+  box-shadow: 0 28px 60px -24px rgb(0 0 0 / 0.7); animation: drawer-in var(--duration-normal) var(--ease-out);
+}
+/* The bar above already holds the search box. */
+.toolbar--drawer .field--search, .toolbar--drawer .toolbar__hint { display: none; }
+.toolbar--drawer .toolbar__row:first-child .field { flex: 0 1 20rem; }
+@keyframes drawer-in { from { opacity: 0; transform: translateY(-14px); } }
+.scrim { position: fixed; inset: 0; z-index: 3; background: rgb(10 17 30 / 0.5); animation: scrim-in var(--duration-fast) linear; }
+.scrim[hidden] { display: none; }
+@keyframes scrim-in { from { opacity: 0; } }
+
+/* --- Recommendations for a purpose search --- */
+.picks { margin-top: var(--space-5); background: var(--surface); border: 1px solid var(--rule); border-top: 3px solid var(--accent); border-radius: 0 0 var(--radius-md) var(--radius-md); box-shadow: var(--shadow-lift); }
+.picks[hidden] { display: none; }
+.picks__head { padding: var(--space-4) var(--space-5) var(--space-3); }
+.picks__title { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; font-stretch: 112%; letter-spacing: -0.015em; line-height: 1.1; overflow-wrap: anywhere; }
+.picks__basis { max-width: 78ch; margin-top: var(--space-1); color: var(--ink-soft); font-size: var(--text-sm); }
+.pick { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-5); border-top: 1px solid var(--rule); }
+.pick--top { padding-block: var(--space-5); background: var(--surface-raised); border-top: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule-strong); }
+.picks__others { margin: 0; padding: 0; }
+.picks__others .pick { grid-template-columns: 1.75rem auto minmax(0, 1fr) auto; }
+.picks__others .pick:first-child { border-top: 0; }
+.pick__rank { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 800; font-stretch: 112%; line-height: 1.6; color: var(--rule-strong); text-align: right; }
+.pick__name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); font-size: var(--text-md); line-height: 1.25; }
+.pick--top .pick__name { font-family: var(--font-display); font-size: var(--text-xl); font-stretch: 112%; letter-spacing: -0.015em; }
+.pick__name a { color: var(--ink); text-decoration: none; }
+.pick__name a:hover { color: var(--accent); text-decoration: underline; }
+.pick__flag { padding: 0.15rem 0.55rem; background: var(--accent); color: var(--on-accent); border-radius: var(--radius-sm); font-family: var(--font-body); font-size: var(--text-xs); font-weight: 700; font-stretch: normal; letter-spacing: 0; }
+.pick__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem var(--space-3); margin-top: 0.2rem; color: var(--ink-soft); font-size: var(--text-sm); }
+.pick__about { max-width: 68ch; margin-top: 0.3rem; font-size: var(--text-sm); }
+.pick--top .pick__about { font-size: var(--text-base); }
+.pick__for, .pick__reason { max-width: 68ch; margin-top: 0.3rem; color: var(--ink-soft); font-size: var(--text-sm); }
+.pick__ratings { display: grid; grid-template-columns: repeat(3, 6.25rem); gap: var(--space-3); margin: 0; }
+.pick__ratings dt { margin-bottom: 0.25rem; color: var(--ink-soft); font-size: var(--text-xs); }
+.pick__ratings dd { margin: 0; }
+.pick--top .rating__score { font-size: var(--text-lg); }
+
+@media (max-width: 1100px) {
+  /* Each score carries its site's name once the column headings are gone. */
+  .board--releases td.col-rating::before { content: attr(data-label); display: block; margin-bottom: 0.15rem; color: var(--ink-soft); font-size: var(--text-xs); }
+  .board--releases .rating { grid-auto-flow: column; align-items: baseline; gap: 0.4rem; }
+  .board--releases .rating__scale { display: none; }
+  /* A release with no scores at all says so once, not three times. */
+  .board--releases .release--unrated td.col-rating:not([data-site="g2"]) { display: none; }
+  .board--releases .release--unrated td[data-site="g2"] { grid-column: 1 / -1; display: flex; gap: 0.4rem; align-items: baseline; }
+  .board--releases .release--unrated td[data-site="g2"]::before { content: "G2, Capterra and Trustpilot scores:"; margin: 0; }
+}
+@media (max-width: 860px) {
+  .pick, .picks__others .pick { grid-template-columns: auto minmax(0, 1fr); padding-inline: var(--space-4); }
+  .picks__head { padding-inline: var(--space-4); }
+  .pick__rank { display: none; }
+  .pick__ratings { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .dock__count { display: none; }
+  .dock__inner { gap: var(--space-2); }
+  .dock__button, .clear-button--dock { padding-inline: 0.7rem; }
+  .clear-button { width: 100%; justify-content: center; }
+  .clear-button--dock { width: auto; }
+  .toolbar--drawer { max-height: calc(100dvh - var(--drawer-top, 7rem) - 0.75rem); overflow-y: auto; overscroll-behavior: contain; }
+}
+@media (max-height: 640px) {
+  .toolbar--drawer { max-height: calc(100dvh - var(--drawer-top, 7rem) - 0.75rem); overflow-y: auto; overscroll-behavior: contain; }
+}

@@ -5,7 +5,7 @@ import html
 import re
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
-from typing import Optional
+from typing import Iterable, Optional
 
 NOW = datetime.now(timezone.utc)
 STAMP = "%Y-%m-%dT%H:%M:%SZ"
@@ -13,6 +13,8 @@ GENERIC_USE = "See link for details"
 FUTURE_SLACK = timedelta(days=1)
 
 MAX_TEXT = 4000  # remote text is cut before any pattern runs over it, so a huge field cannot stall a run
+USE_LIMIT = 260  # long enough for the page's purpose search to find what a tool is for
+MAX_TOPICS = 8
 
 PRERELEASE = re.compile(
     r"(alpha|beta|preview|canary|nightly|insider|snapshot|[-.\d\s]rc[-.\d\s]|-rc\b|\brc\d|milestone|-pre\b|"
@@ -23,12 +25,22 @@ _FRACTION = re.compile(r"\.(\d+)")
 _OFFSET = re.compile(r"([+-]\d{2})(\d{2})$")
 
 
-def clean(text: Optional[str], limit: int = 180) -> str:
+def clean(text: Optional[str], limit: int = USE_LIMIT) -> str:
     """Strip markup and collapse whitespace; trim on a word boundary."""
     text = (text or "")[:MAX_TEXT].encode("utf-8", "ignore").decode("utf-8")  # drops lone surrogates
     text = _TAGS.sub(" ", html.unescape(text))
     text = _SPACE.sub(" ", html.unescape(text)).strip()
     return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + "…"
+
+
+def topic_tags(topics: Optional[Iterable[Optional[str]]]) -> str:
+    """Repository topics as plain search words: 'key-value' -> 'key value', without repeats."""
+    seen: "dict[str, None]" = {}
+    for topic in topics or []:
+        word = clean(str(topic or "").replace("-", " "), 40).lower()
+        if word:
+            seen.setdefault(word)
+    return " ".join(list(seen)[:MAX_TOPICS])
 
 
 def when(value: str) -> datetime:
