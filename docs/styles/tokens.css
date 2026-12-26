@@ -18,6 +18,7 @@
   --band-soft: #a9b8cc;
   --band-grid: rgb(233 238 240 / 0.06);
   --band-accent: #f06cb4;
+  --band-alert: #ffc9a8;
 
   /* Licence colours carry meaning: every badge also has a text label. */
   --lic-open: light-dark(#17694e, #5fd0a4);

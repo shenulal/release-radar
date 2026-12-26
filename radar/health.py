@@ -103,8 +103,9 @@ def _aligned(history: object, old_slots: int, same_hour: bool, kept_slots: int) 
     return history[-kept_slots:] if kept_slots else ""
 
 
-def _entry(result: dict, earlier: dict, history: str, now: str, cfg: Optional[dict]) -> dict:
-    """One source's line in the check list."""
+def _entry(result: dict, earlier: dict, history: str, now: str, cfg: Optional[dict],
+           same_hour: bool = False) -> dict:
+    """One source's line in the check list. `same_hour` says this check replaces the last one's slot."""
     entry = {key: result[key] for key in ("id", "name", "kind", "site", "ok", "found")}
     entry.update(part=result.get("part", ""), history=history)
     if result["ok"]:
@@ -113,7 +114,9 @@ def _entry(result: dict, earlier: dict, history: str, now: str, cfg: Optional[di
     code = result.get("code", "error")
     was_down = earlier.get("ok") is False
     gone_before = earlier.get("gone_checks") if was_down and isinstance(earlier.get("gone_checks"), int) else 0
-    gone_streak = gone_before + 1 if code in GONE else 0
+    # A second check in the same clock hour replaces the first, so it must not be counted twice.
+    gone_now = max(gone_before, 1) if same_hour else gone_before + 1
+    gone_streak = gone_now if code in GONE else 0
     down_since = (_stamp(earlier.get("down_since")) if was_down else "") or now
     streak = len(history) - len(history.rstrip(MISSED))
     entry.update(status=status_of(streak, gone_streak, down_since, now, cfg), last_ok=_stamp(earlier.get("last_ok")),
@@ -136,7 +139,7 @@ def record(previous: dict, results: "list[dict]", now: str, cfg: Optional[dict] 
         earlier = before.get(result["id"], {})
         history = _aligned(earlier.get("history"), len(old_checks), same_hour, len(kept))
         history = (history + (REACHED if result["ok"] else MISSED))[-SLOTS:]
-        sources.append(_entry(result, earlier, history, now, cfg))
+        sources.append(_entry(result, earlier, history, now, cfg, same_hour))
     return checks, sources
 
 

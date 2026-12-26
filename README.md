@@ -53,6 +53,12 @@ per source, and the Sources tab shows them as a strip of ticks next to a status:
 Sources that are down are listed first on the Sources tab and counted in the page header. Each run also
 writes the same list to its summary page in GitHub Actions.
 
+**Timing.** GitHub starts scheduled runs late and drops many of them, so `.github/workflows/update.yml` asks
+for a run every ten minutes and `radar/due.py` lets a run do the work only when the last check is at least
+55 minutes old. The other runs finish in a few seconds. A check therefore happens about once an hour, but
+not on the minute, and an hour can still be missed when GitHub drops every attempt in it. When the last check
+is more than 90 minutes old the page header says the hourly check is running late.
+
 ### Category and licence
 
 `radar/classify.py` labels each row. Declared facts win over guesses:
@@ -104,7 +110,7 @@ Run the tests:
     fetch.py              runs every source, merges, de-duplicates, writes the data files
     sources.json          what to read
     radar/                collectors: feeds, github, suites (Apache, CNCF, endoflife, HashiCorp, JetBrains),
-                          classify (category and licence), health (the hourly check list),
+                          classify (category and licence), health (the hourly check list), due (is a check due?),
                           net (HTTP), text (dates and clean-up)
     docs/                 the site: index.html, js/ (ES modules, no build step), styles/, data.json
     tests/                unit tests (standard library unittest)

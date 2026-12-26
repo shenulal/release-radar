@@ -1,7 +1,9 @@
 name: Update Release Radar
 on:
   schedule:
-    - cron: "7 * * * *"      # every hour, at seven minutes past (UTC)
+    # GitHub starts scheduled runs late and drops many of them, so a run is asked for every ten minutes
+    # and the "due" step below lets about one an hour do the work. The rest finish in a few seconds.
+    - cron: "7,17,27,37,47,57 * * * *"
   workflow_dispatch:         # adds the "Run workflow" button
   push:
     branches: [main]
@@ -19,16 +21,27 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: ${{ github.ref }}   # the newest commit, even when this run waited behind another
+      - name: Decide whether a check is due
+        id: due
+        if: github.event_name == 'schedule'   # a push or the "Run workflow" button always checks
+        run: python3 -m radar.due docs/version.json 55 >> "$GITHUB_OUTPUT"
+      - name: Note a run that had nothing to do
+        if: steps.due.outputs.due == 'false'
+        run: echo "The sources were checked less than 55 minutes ago, so this run did nothing." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-python@v6
+        if: steps.due.outputs.due != 'false'
         with:
           python-version: "3.12"
       - name: Run the tests
+        if: steps.due.outputs.due != 'false'
         run: python -m unittest discover -s tests -t .
       - name: Check every source for new releases
+        if: steps.due.outputs.due != 'false'
         run: python fetch.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Save the new data
+        if: steps.due.outputs.due != 'false'
         run: |
           git config user.name "release-radar"
           git config user.email "release-radar@users.noreply.github.com"

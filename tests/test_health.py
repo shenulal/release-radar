@@ -114,6 +114,24 @@ class RecordTest(unittest.TestCase):
         _, sources = health.record(data, [result(False, code="timeout", error="No answer in time")], hour(12))
         self.assertEqual((sources[0]["status"], sources[0]["gone_checks"]), ("temporary", 0))
 
+    def test_a_second_gone_answer_in_the_same_hour_is_counted_once(self):
+        gone = {"code": "http_404", "error": "Page not found (HTTP 404)"}
+        checks, sources = health.record({}, [result(False, **gone)], "2026-03-01T10:07:00Z")
+        data = {"checks": checks, "sources": sources}
+        checks, sources = health.record(data, [result(False, **gone)], "2026-03-01T10:47:00Z")
+        self.assertEqual((sources[0]["history"], sources[0]["gone_checks"]), ("0", 1))
+        data = {"checks": checks, "sources": sources}
+        _, sources = health.record(data, [result(False, **gone)], "2026-03-01T11:07:00Z")
+        self.assertEqual((sources[0]["history"], sources[0]["gone_checks"]), ("00", 2))
+
+    def test_a_gone_answer_replacing_another_failure_in_the_same_hour_counts_one(self):
+        checks, sources = health.record({}, [result(False, code="timeout", error="No answer in time")],
+                                        "2026-03-01T10:07:00Z")
+        data = {"checks": checks, "sources": sources}
+        _, sources = health.record(data, [result(False, code="http_404", error="Page not found (HTTP 404)")],
+                                   "2026-03-01T10:47:00Z")
+        self.assertEqual((sources[0]["history"], sources[0]["gone_checks"]), ("0", 1))
+
     def test_a_same_hour_rerun_with_a_full_record_keeps_48_slots(self):
         data = run_checks([True] * health.SLOTS)
         again = data["checks"][-1].replace(":07:", ":50:")

@@ -27,7 +27,8 @@
 .band__tools { display: flex; align-items: center; gap: var(--space-4); margin-left: auto; }
 .band__status { color: var(--band-soft); font-size: var(--text-sm); text-align: right; max-width: 30rem; }
 .band__status strong { color: var(--band-ink); font-weight: 700; }
-.status-link { padding: 0; background: none; border: 0; color: #ffc9a8; font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.band__status[data-late="true"] strong { color: var(--band-alert); }
+.status-link { padding: 0; background: none; border: 0; color: var(--band-alert); font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 .status-link::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.4rem; background: currentColor; border-radius: 1px; rotate: 45deg; translate: 0 -0.1em; }
 .status-link:hover { color: var(--band-ink); }
 .band__lede { max-width: 62ch; margin-top: var(--space-4); color: var(--band-ink); font-size: var(--text-md); text-wrap: pretty; }

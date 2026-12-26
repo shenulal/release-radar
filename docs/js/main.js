@@ -24,6 +24,8 @@ function showToast(message) {
   toastTimer = setTimeout(() => { toast.hidden = true; }, TOAST_MS);
 }
 
+const LATE_AFTER = 90 * 60_000; // an hourly check older than this has been missed at least once
+
 function renderStatus() {
   if (!data) return;
   const status = $("status");
@@ -35,7 +37,10 @@ function renderStatus() {
     title: down.map((source) => source.id).join(", "), dataset: { focus: "status-link" },
     onclick: () => { update({ tab: "sources" }); $("view-sources").scrollIntoView({ block: "start" }); },
   }) : null;
-  status.replaceChildren(strong, ". Every source is checked hourly.", ...(notice ? [" ", notice] : []));
+  const late = Date.now() - new Date(data.updated).getTime() > LATE_AFTER;
+  status.dataset.late = String(late);
+  const note = late ? ". The hourly check is running late; results appear here as soon as it runs." : ". Every source is checked hourly.";
+  status.replaceChildren(strong, note, ...(notice ? [" ", notice] : []));
 }
 
 function renderTabs(tab) {
