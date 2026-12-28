@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "outputDirectory": "docs",
-  "ignoreCommand": "git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ':(exclude)docs/data.json' ':(exclude)docs/version.json'",
+  "ignoreCommand": "sh scripts/skip-deploy.sh",
   "rewrites": [
     {
       "source": "/live/:file(data|version).json",

@@ -37,7 +37,11 @@ GitHub Actions (hourly)                     Vercel (static site)
 
 The site does not need a new deployment to show new data: `vercel.json` forwards
 `/live/data.json` and `/live/version.json` to the copies on the `main` branch.
-Deployments happen only when the page or the collector changes.
+Deployments happen only when something other than the data changes. Before each deployment Vercel
+runs `scripts/skip-deploy.sh`, which skips commits that touch only `docs/data.json` and
+`docs/version.json`. Vercel clones just the newest few commits, so after a long run of data commits
+the last deployed commit is no longer there to compare with; the script then builds the site rather
+than fail, which also refreshes the copy of the data that ships with the site.
 
 ### The hourly check list
 
@@ -143,8 +147,9 @@ Run the tests:
                           net (HTTP), text (dates and clean-up)
     docs/                 the site: index.html, js/ (ES modules, no build step), styles/, data.json,
                           tools.json (the tool catalogue with review scores)
+    scripts/              skip-deploy.sh, which tells Vercel whether a commit needs a deployment
     tests/                unit tests (standard library unittest; tests/js for the page's search and catalogue)
-    vercel.json           static hosting, security headers, the /live data forward
+    vercel.json           static hosting, security headers, the /live data forward, the deployment check
 
 ## Sources not included
 

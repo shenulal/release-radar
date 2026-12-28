@@ -7,7 +7,7 @@ on:
   workflow_dispatch:         # adds the "Run workflow" button
   push:
     branches: [main]
-    paths: ["fetch.py", "radar/**", "sources.json", "tests/**", ".github/workflows/update.yml"]
+    paths: ["fetch.py", "radar/**", "sources.json", "scripts/**", "tests/**", ".github/workflows/update.yml"]
 permissions:
   contents: write
 concurrency:
